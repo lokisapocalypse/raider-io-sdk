@@ -48,13 +48,14 @@ Responses come back as the API's JSON, decoded into arrays. See the
 `mythic_plus_scores_by_season`, and its best run in each dungeon, in `mythic_plus_best_runs`:
 
 - `$season` is `current`, `previous` or a season slug such as `season-mn-1`. Join several with colons
-  (`current:previous`) to get an entry for each. A season the API doesn't know gives an empty list. A malformed season
-  (an empty name between colons, a space or a comma) throws an `InvalidArgumentException`.
+  (`current:previous`) to get an entry for each. A season the API doesn't know gives an empty list. A season with an
+  empty name between colons, or with a character other than a letter, digit, underscore or hyphen, throws an
+  `InvalidArgumentException`.
 - `$fields` replaces the other [profile fields](https://raider.io/api) requested. The score is always requested. To add
   fields to the defaults, pass `[...Character::DEFAULT_FIELDS, 'gear']`. The API leaves out fields it doesn't know,
-  without an error. Give each field as its own string: a field that isn't a string, is empty or has a space or a
-  comma, or a `mythic_plus_scores_by_season` field (ask for seasons with `$season` instead), throws an
-  `InvalidArgumentException`.
+  without an error. Give each field as its own string: a field that isn't a string, has an empty name between
+  colons or a character other than a letter, digit, underscore, hyphen or colon, or is a `mythic_plus_scores_by_season`
+  field (ask for seasons with `$season` instead), throws an `InvalidArgumentException`.
 
 ```php
 use Fusani\RaiderIO\Character;

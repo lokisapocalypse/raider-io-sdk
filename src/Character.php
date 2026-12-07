@@ -54,8 +54,9 @@ class Character
      * @param list<string> $fields the other profile fields to request, such as `gear` or `mythic_plus_recent_runs`;
      *     add to the defaults with `[...Character::DEFAULT_FIELDS, 'gear']`
      * @return array<mixed> the character profile with its Mythic+ score and the requested fields
-     * @throws InvalidArgumentException if the season is malformed (an empty name, a space or a comma), or a field
-     *     isn't a string, is empty, has a space or a comma, or asks for the scores, which $season sets
+     * @throws InvalidArgumentException if the season or a field isn't names joined with colons, each made only of
+     *     letters, digits, underscores and hyphens, or a field isn't a string or asks for the scores, which $season
+     *     sets
      * @throws NotFoundException if the api can't find the character or realm
      * @throws RaiderIOException if the request fails or the api responds with another error
      */
@@ -83,34 +84,32 @@ class Character
     }
 
     /**
-     * Checks that a season can go in the fields parameter: one or more names joined with colons, each without spaces
-     * or commas, so it can't be read as an empty season or split into other fields.
+     * Checks that a season can go in the fields parameter: one or more names joined with colons, each made only of
+     * letters, digits, underscores and hyphens, so it can't be read as an empty season or split into other fields.
      *
      * @param string $season the season the caller asked for
      * @return void
-     * @throws InvalidArgumentException if the season or one of its colon-separated names is empty, or has a space or
-     *     a comma
+     * @throws InvalidArgumentException if the season has an empty name or any other character
      */
     private function checkSeason(string $season): void
     {
-        foreach (explode(':', $season) as $name) {
-            if (!$this->isFieldPart($name)) {
-                throw new InvalidArgumentException(sprintf(
-                    '"%s" isn\'t a season: give one or more names joined with colons, with no spaces or commas.',
-                    $season
-                ));
-            }
+        if (!$this->hasPlainNames($season)) {
+            throw new InvalidArgumentException(sprintf(
+                '"%s" isn\'t a season: give one or more names joined with colons, using only letters, digits, '
+                    . 'underscores and hyphens.',
+                $season
+            ));
         }
     }
 
     /**
-     * Checks that the other fields are each one non-empty field name without spaces or commas, and that none asks for
-     * the scores, which would replace the season's.
+     * Checks that the other fields are each a field name and its options joined with colons, made only of letters,
+     * digits, underscores and hyphens, and that none asks for the scores, which would replace the season's.
      *
      * @param array<mixed> $fields the fields the caller asked for
      * @return void
-     * @throws InvalidArgumentException if a field isn't a string, is empty, has a space or a comma, or asks for the
-     *     scores
+     * @throws InvalidArgumentException if a field isn't a string, has an empty name or any other character, or asks
+     *     for the scores
      */
     private function checkFields(array $fields): void
     {
@@ -119,9 +118,10 @@ class Character
                 throw new InvalidArgumentException(sprintf('Fields must be strings, not %s.', get_debug_type($field)));
             }
 
-            if (!$this->isFieldPart($field)) {
+            if (!$this->hasPlainNames($field)) {
                 throw new InvalidArgumentException(sprintf(
-                    '"%s" isn\'t a field: give each field as its own string, with no spaces or commas.',
+                    '"%s" isn\'t a field: give each field as its own string, using only letters, digits, '
+                        . 'underscores, hyphens and colons.',
                     $field
                 ));
             }
@@ -137,13 +137,14 @@ class Character
     }
 
     /**
-     * Tells whether a string can go in the fields parameter as it is: not empty, and with no whitespace or comma.
+     * Tells whether a string is one or more names joined with colons, each name non-empty and made only of letters,
+     * digits, underscores and hyphens, so it goes in the fields parameter as it is.
      *
-     * @param string $value the season name or field to check
+     * @param string $value the season or field to check
      * @return bool whether it's safe to send
      */
-    private function isFieldPart(string $value): bool
+    private function hasPlainNames(string $value): bool
     {
-        return preg_match('/^[^\s,]+$/', $value) === 1;
+        return preg_match('/\A[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+)*\z/', $value) === 1;
     }
 }

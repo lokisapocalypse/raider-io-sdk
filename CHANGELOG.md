@@ -6,7 +6,7 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
-- `Character::getMythicPlusScores()` returns the character's Mythic+ score, in `mythic_plus_scores_by_season`. It takes an optional `$season` (`current` by default, `previous`, a season slug such as `season-mn-1`, or several joined with colons) and an optional `$fields` list to request other profile fields in place of the default ones, `Character::DEFAULT_FIELDS`. It throws an `InvalidArgumentException` for a malformed season (an empty name between colons, a space or a comma), and for a field that isn't a string, is empty, has a space or a comma, or asks for `mythic_plus_scores_by_season`.
+- `Character::getMythicPlusScores()` returns the character's Mythic+ score, in `mythic_plus_scores_by_season`. It takes an optional `$season` (`current` by default, `previous`, a season slug such as `season-mn-1`, or several joined with colons) and an optional `$fields` list to request other profile fields in place of the default ones, `Character::DEFAULT_FIELDS`. It throws an `InvalidArgumentException` for a season or field with an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, and for a field that isn't a string or asks for `mythic_plus_scores_by_season`.
 
 ### Changed
 

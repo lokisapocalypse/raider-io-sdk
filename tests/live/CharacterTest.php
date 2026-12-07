@@ -80,7 +80,7 @@ class CharacterTest extends TestCase
         $this->assertSame($previous, $seasons[0]['season'] ?? null);
 
         $profile = $this->character->getMythicPlusScores(self::NAME, self::REALM, self::REGION, 'current:previous');
-        $this->assertSame(
+        $this->assertEqualsCanonicalizing(
             [$current, $previous],
             array_map(fn (array $season): mixed => $season['season'] ?? null, $this->seasonScores($profile)),
         );

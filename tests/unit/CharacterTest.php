@@ -102,6 +102,8 @@ class CharacterTest extends TestCase
             'leading colon' => [':previous'],
             'double colon' => ['current::previous'],
             'space' => [' current'],
+            'trailing newline' => ["current\n"],
+            'non-breaking space' => ["season-mn-1\u{00A0}"],
         ];
     }
 
@@ -119,7 +121,12 @@ class CharacterTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
 
-        $character->getMythicPlusScores('Thrall', 'Area 52', Region::US, fields: [...Character::DEFAULT_FIELDS, $field]);
+        $character->getMythicPlusScores(
+            'Thrall',
+            'Area 52',
+            Region::US,
+            fields: [...Character::DEFAULT_FIELDS, $field],
+        );
     }
 
     /**
@@ -137,6 +144,9 @@ class CharacterTest extends TestCase
             'scores' => ['mythic_plus_scores_by_season'],
             'scores for a season' => ['mythic_plus_scores_by_season:previous'],
             'scores in capitals' => ['MYTHIC_PLUS_SCORES_BY_SEASON:previous'],
+            'scores after a leading colon' => [':mythic_plus_scores_by_season:previous'],
+            'trailing newline' => ["gear\n"],
+            'non-breaking space' => ["gear\u{00A0}"],
         ];
     }
 
