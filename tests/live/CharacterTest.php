@@ -43,7 +43,7 @@ class CharacterTest extends TestCase
     }
 
     /**
-     * Checks that a known character's profile comes back with its Mythic+ best runs.
+     * Checks that a known character's profile comes back with the current season's score and its Mythic+ best runs.
      *
      * @return void
      */
@@ -56,6 +56,53 @@ class CharacterTest extends TestCase
         $this->assertSame('Tarren Mill', $profile['realm'] ?? null);
         $this->assertArrayHasKey('mythic_plus_best_runs', $profile);
         $this->assertIsList($profile['mythic_plus_best_runs']);
+
+        $seasons = $this->seasonScores($profile);
+        $this->assertCount(1, $seasons);
+        $this->assertIsString($seasons[0]['season'] ?? null);
+        $this->assertStringStartsWith('season-', $seasons[0]['season']);
+    }
+
+    /**
+     * Checks that the score comes back for a season asked for by its slug, and for each of several seasons. The slugs
+     * come from the api's own `current` and `previous` answers, so the test keeps working as seasons change.
+     *
+     * @return void
+     */
+    public function testGetMythicPlusScoresForSeason(): void
+    {
+        $current = $this->seasonSlug('current');
+        $previous = $this->seasonSlug('previous');
+
+        $profile = $this->character->getMythicPlusScores(self::NAME, self::REALM, self::REGION, $previous);
+        $seasons = $this->seasonScores($profile);
+        $this->assertCount(1, $seasons);
+        $this->assertSame($previous, $seasons[0]['season'] ?? null);
+
+        $profile = $this->character->getMythicPlusScores(self::NAME, self::REALM, self::REGION, 'current:previous');
+        $this->assertEqualsCanonicalizing(
+            [$current, $previous],
+            array_map(fn (array $season): mixed => $season['season'] ?? null, $this->seasonScores($profile)),
+        );
+    }
+
+    /**
+     * Checks that the caller's fields replace the default ones.
+     *
+     * @return void
+     */
+    public function testGetMythicPlusScoresWithFields(): void
+    {
+        $profile = $this->character->getMythicPlusScores(
+            self::NAME,
+            self::REALM,
+            self::REGION,
+            fields: ['mythic_plus_recent_runs'],
+        );
+
+        $this->assertCount(1, $this->seasonScores($profile));
+        $this->assertArrayHasKey('mythic_plus_recent_runs', $profile);
+        $this->assertArrayNotHasKey('mythic_plus_best_runs', $profile);
     }
 
     /**
@@ -99,5 +146,49 @@ class CharacterTest extends TestCase
             $this->assertSame(RaiderIOException::class, $e::class);
             $this->assertSame(400, $e->getCode());
         }
+    }
+
+    /**
+     * Asks the api which season slug a season keyword such as `current` or `previous` stands for, skipping the test if
+     * the character has no score for it.
+     *
+     * @param string $keyword the season keyword
+     * @return string the season's slug
+     */
+    private function seasonSlug(string $keyword): string
+    {
+        $profile = $this->character->getMythicPlusScores(self::NAME, self::REALM, self::REGION, $keyword, []);
+        $seasons = $this->seasonScores($profile);
+        if ($seasons === []) {
+            $this->markTestSkipped(sprintf('%s has no score for the %s season.', self::NAME, $keyword));
+        }
+
+        $slug = $seasons[0]['season'] ?? null;
+        $this->assertIsString($slug);
+        $this->assertStringStartsWith('season-', $slug);
+
+        return $slug;
+    }
+
+    /**
+     * Checks that a profile has a list of season scores, each with an overall score, and returns it.
+     *
+     * @param array<mixed> $profile the character profile from the api
+     * @return list<array<mixed>> the profile's season scores
+     */
+    private function seasonScores(array $profile): array
+    {
+        $seasons = $profile['mythic_plus_scores_by_season'] ?? null;
+        $this->assertIsList($seasons);
+
+        $scores = [];
+        foreach ($seasons as $season) {
+            $this->assertIsArray($season);
+            $this->assertIsArray($season['scores'] ?? null);
+            $this->assertIsNumeric($season['scores']['all'] ?? null);
+            $scores[] = $season;
+        }
+
+        return $scores;
     }
 }

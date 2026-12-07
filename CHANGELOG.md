@@ -4,6 +4,14 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `Character::getMythicPlusScores()` returns the character's Mythic+ score, in `mythic_plus_scores_by_season`. It takes an optional `$season` (`current` by default, `previous`, a season slug such as `season-mn-1`, or several joined with colons) and an optional `$fields` list to request other profile fields in place of the default ones, `Character::DEFAULT_FIELDS`. It throws an `InvalidArgumentException` for a season or field with an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, and for a field that isn't a string or asks for `mythic_plus_scores_by_season`.
+
+### Changed
+
+- `Character::getMythicPlusScores()` no longer requests `mythic_plus_alternate_runs`. Since The War Within, every keystone has both Tyrannical and Fortified, and the API no longer returns alternate runs: 1.0.0's responses already have no `mythic_plus_alternate_runs` key, so this isn't a breaking change.
+
 ## [1.0.0] - 2026-10-15
 
 1.0.0 is the first stable release: from here on, breaking changes only come in a new major version. It has breaking changes from 0.0.2, so read the upgrade steps below first.

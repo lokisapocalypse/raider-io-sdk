@@ -30,8 +30,9 @@ $characters = (new ServiceFactory())->createCharacterService();
 
 $profile = $characters->getMythicPlusScores('Naowh', 'Tarren Mill', Region::EU);
 
-echo $profile['name'];                               // Naowh
-echo count($profile['mythic_plus_best_runs']);       // the character's best run in each dungeon
+echo $profile['name'];                                             // Naowh
+echo $profile['mythic_plus_scores_by_season'][0]['scores']['all']; // the current season's Mythic+ score
+echo count($profile['mythic_plus_best_runs']);                     // the character's best run in each dungeon
 ```
 
 Responses come back as the API's JSON, decoded into arrays. See the
@@ -41,9 +42,29 @@ Responses come back as the API's JSON, decoded into arrays. See the
 
 | Service     | Method                                                          | Endpoint              |
 |-------------|-----------------------------------------------------------------|-----------------------|
-| `Character` | `getMythicPlusScores(string $character, string $realm, Region $region): array` | `/characters/profile` |
+| `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
 
-`getMythicPlusScores()` returns the character's profile with its Mythic+ best runs and alternate runs.
+`getMythicPlusScores()` returns the character's profile with its Mythic+ score for a season, in
+`mythic_plus_scores_by_season`, and its best run in each dungeon, in `mythic_plus_best_runs`:
+
+- `$season` is `current`, `previous` or a season slug such as `season-mn-1`. Join several with colons
+  (`current:previous`) to get an entry for each. A season the API doesn't know gives an empty list. A season with an
+  empty name between colons, or with a character other than a letter, digit, underscore or hyphen, throws an
+  `InvalidArgumentException`.
+- `$fields` replaces the other [profile fields](https://raider.io/api) requested. The score is always requested. To add
+  fields to the defaults, pass `[...Character::DEFAULT_FIELDS, 'gear']`. The API leaves out fields it doesn't know,
+  without an error. Give each field as its own string: a field that isn't a string, has an empty name between
+  colons or a character other than a letter, digit, underscore, hyphen or colon, or is a `mythic_plus_scores_by_season`
+  field (ask for seasons with `$season` instead), throws an `InvalidArgumentException`.
+
+```php
+use Fusani\RaiderIO\Character;
+
+$profile = $characters->getMythicPlusScores('Naowh', 'Tarren Mill', Region::EU, 'previous', [
+    ...Character::DEFAULT_FIELDS,
+    'mythic_plus_recent_runs',
+]);
+```
 
 `Region` has a case for each region Raider.IO supports: `US`, `EU`, `KR`, `TW` and `CN`. A realm can be its name
 (`Tarren Mill`) or its slug (`tarren-mill`).
