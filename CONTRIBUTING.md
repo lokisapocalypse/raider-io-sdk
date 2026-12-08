@@ -10,7 +10,9 @@ composer test         # PHPUnit, the Unit suite only, with no network access
 composer test:live    # optional: calls the real Raider.IO API
 ```
 
-CI runs `lint`, `analyse` and `test` on every push and pull request.
+CI runs `lint`, `analyse` and `test` on every push and pull request. The Live tests workflow runs `test:live` every
+Monday, to catch changes in the Raider.IO API, and can be run by hand from the Actions tab. Run `test:live` yourself
+before pushing a change to a request or the fields it asks for.
 
 Branch from `development` and open pull requests against it. CI must pass before a PR can merge. Add a line to the
 `Unreleased` section of [CHANGELOG.md](CHANGELOG.md) for anything a user of the package would notice.
