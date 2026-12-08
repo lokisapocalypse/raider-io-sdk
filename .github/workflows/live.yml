@@ -1,14 +1,15 @@
 # Runs the Live suite against the real Raider.IO API once a week, to catch a change in the API before a consumer of
-# the package does. CI doesn't run it, since it needs the network and Raider.IO's anonymous rate limit. A failed run
-# emails whoever last changed the schedule line below. GitHub runs schedules from the default branch only, and turns
-# them off after 60 days with no activity in a public repo: re-enable it from the Actions tab if that happens.
+# the package does. CI doesn't run it, since it needs the network and Raider.IO's anonymous rate limit. A skipped test
+# fails the run, since it means part of the API went unchecked. A failed run emails whoever last changed the schedule
+# line below or last re-enabled the workflow. GitHub runs schedules from the default branch only, and turns them off
+# after 60 days with no activity in a public repo: re-enable it from the Actions tab if that happens.
 
 name: Live tests
 
 on:
   schedule:
-    # Mondays at 13:00 UTC (8:00 AM EST, 9:00 AM EDT)
-    - cron: '0 13 * * 1'
+    # Mondays at 13:17 UTC (8:17 AM EST, 9:17 AM EDT), off the hour, when GitHub is less likely to delay or drop it
+    - cron: '17 13 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -33,5 +34,6 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      # One retry after a minute, so a rate limit or a brief outage doesn't send a false alarm.
       - name: Tests against the live API (PHPUnit)
-        run: composer test:live
+        run: composer test:live -- --fail-on-skipped || (sleep 60 && composer test:live -- --fail-on-skipped)
