@@ -74,6 +74,45 @@ class CharacterTest extends TestCase
     }
 
     /**
+     * Checks that with no fields a known character's basic profile comes back, without any of the optional fields.
+     *
+     * @return void
+     */
+    public function testGetProfile(): void
+    {
+        $profile = $this->character->getProfile(self::NAME, self::REALM, self::REGION);
+
+        $this->assertSame(self::NAME, $profile['name'] ?? null);
+        $this->assertSame(self::REGION->value, $profile['region'] ?? null);
+        $this->assertSame('Tarren Mill', $profile['realm'] ?? null);
+        $this->assertIsString($profile['class'] ?? null);
+        $this->assertArrayNotHasKey('gear', $profile);
+        $this->assertArrayNotHasKey('mythic_plus_scores_by_season', $profile);
+    }
+
+    /**
+     * Checks that each field asked for comes back under its own name, including the scores, which can be empty just
+     * after a new season starts.
+     *
+     * @return void
+     */
+    public function testGetProfileWithFields(): void
+    {
+        $profile = $this->character->getProfile(
+            self::NAME,
+            self::REALM,
+            self::REGION,
+            ['gear', 'raid_progression', 'mythic_plus_ranks', 'mythic_plus_scores_by_season:current'],
+        );
+
+        $this->assertSame(self::NAME, $profile['name'] ?? null);
+        $this->assertIsArray($profile['gear'] ?? null);
+        $this->assertIsArray($profile['raid_progression'] ?? null);
+        $this->assertIsArray($profile['mythic_plus_ranks'] ?? null);
+        $this->assertLessThanOrEqual(1, count($this->seasonScores($profile)));
+    }
+
+    /**
      * Checks that a known character's profile comes back with the current season's score and its Mythic+ best runs.
      *
      * @return void

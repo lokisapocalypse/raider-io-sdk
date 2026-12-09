@@ -8,6 +8,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 - `Character::getMythicPlusScores()` returns the character's Mythic+ score, in `mythic_plus_scores_by_season`. It takes an optional `$season` (`current` by default, `previous`, a season slug such as `season-mn-1`, or several joined with colons) and an optional `$fields` list to request other profile fields in place of the default ones, `Character::DEFAULT_FIELDS`. It throws an `InvalidArgumentException` for a season or field with an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, and for a field that isn't a string or asks for `mythic_plus_scores_by_season`.
 
+- `Character::getProfile()` returns a character's profile with any [profile fields](https://raider.io/api), such as `gear`, `guild` or `raid_progression`, given as a list in `$fields`, or only the basic profile with no fields. It throws an `InvalidArgumentException` for a field that isn't a string, or has an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, and for a field name given twice, since the API keeps only the last one. `getMythicPlusScores()` rejects a repeated field name too.
+
 - `ServiceFactory` and `GuzzleAdapter` take an optional `accessKey`, a Raider.IO API key for a higher rate limit, sent with every request as the `access_key` query parameter. The key is kept out of exception messages, the chained Guzzle exception's request and stack trace arguments, and `var_dump()` output.
 
 ### Changed

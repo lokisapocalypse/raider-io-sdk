@@ -42,7 +42,22 @@ Responses come back as the API's JSON, decoded into arrays. See the
 
 | Service     | Method                                                          | Endpoint              |
 |-------------|-----------------------------------------------------------------|-----------------------|
+| `Character` | `getProfile(string $character, string $realm, Region $region, array $fields = []): array` | `/characters/profile` |
 | `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
+
+`getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
+`gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
+key. With no fields it returns only the basic profile (name, race, class, spec, realm and so on). The API leaves out
+fields it doesn't know, without an error. Give each field as its own string: a field that isn't a string, or has an
+empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, throws an
+`InvalidArgumentException`. So does a field name given twice, since the API keeps only the last one: join its options
+with colons instead (`mythic_plus_scores_by_season:current:previous`).
+
+```php
+$profile = $characters->getProfile('Naowh', 'Tarren Mill', Region::EU, ['gear', 'guild', 'raid_progression']);
+
+echo $profile['gear']['item_level_equipped'];
+```
 
 `getMythicPlusScores()` returns the character's profile with its Mythic+ score for a season, in
 `mythic_plus_scores_by_season`, and its best run in each dungeon, in `mythic_plus_best_runs`:

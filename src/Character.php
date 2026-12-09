@@ -40,6 +40,44 @@ class Character
     }
 
     /**
+     * Gets a character's Raider.IO profile with the profile fields the caller asks for.
+     *
+     * With no fields the api returns only the basic profile: name, race, class, spec, realm, region and so on. Fields
+     * the api doesn't know are left out of the response without an error.
+     *
+     * @param string $character the character whose information we need
+     * @param string $realm the realm the character lives on
+     * @param Region $region the region the realm lives on
+     * @param list<string> $fields the profile fields to request, such as `gear`, `guild`, `raid_progression` or
+     *     `mythic_plus_scores_by_season:current`, each a field name and its options joined with colons
+     * @return array<mixed> the character profile with the requested fields
+     * @throws InvalidArgumentException if a field isn't a string, or isn't names joined with colons, each made only of
+     *     letters, digits, underscores and hyphens, or two fields have the same name
+     * @throws NotFoundException if the api can't find the character or realm
+     * @throws RaiderIOException if the request fails or the api responds with another error
+     */
+    public function getProfile(string $character, string $realm, Region $region, array $fields = []): array
+    {
+        $this->checkFields($fields);
+        $this->checkNoRepeatedFields($fields);
+
+        $params = [
+            'region' => $region->value,
+            'realm' => $realm,
+            'name' => $character,
+        ];
+
+        if ($fields !== []) {
+            $params['fields'] = implode(',', $fields);
+        }
+
+        return $this->adapter->get(
+            '/characters/profile',
+            $params
+        );
+    }
+
+    /**
      * Gets a character's Raider.IO profile with its Mythic+ score for a season and, by default, its best run in each
      * dungeon.
      *
@@ -68,19 +106,11 @@ class Character
         array $fields = self::DEFAULT_FIELDS,
     ): array {
         $this->checkSeason($season);
+        // checked here as well as in getProfile(), so checkNoScoresField() only sees strings
         $this->checkFields($fields);
+        $this->checkNoScoresField($fields);
 
-        $params = [
-            'region' => $region->value,
-            'realm' => $realm,
-            'name' => $character,
-            'fields' => implode(',', [self::SCORES_FIELD . ':' . $season, ...$fields]),
-        ];
-
-        return $this->adapter->get(
-            '/characters/profile',
-            $params
-        );
+        return $this->getProfile($character, $realm, $region, [self::SCORES_FIELD . ':' . $season, ...$fields]);
     }
 
     /**
@@ -103,13 +133,12 @@ class Character
     }
 
     /**
-     * Checks that the other fields are each a field name and its options joined with colons, made only of letters,
-     * digits, underscores and hyphens, and that none asks for the scores, which would replace the season's.
+     * Checks that each field is a field name and its options joined with colons, made only of letters, digits,
+     * underscores and hyphens, so it can't be read as an empty field or split into other fields.
      *
      * @param array<mixed> $fields the fields the caller asked for
      * @return void
-     * @throws InvalidArgumentException if a field isn't a string, has an empty name or any other character, or asks
-     *     for the scores
+     * @throws InvalidArgumentException if a field isn't a string, or has an empty name or any other character
      */
     private function checkFields(array $fields): void
     {
@@ -125,7 +154,44 @@ class Character
                     $field
                 ));
             }
+        }
+    }
 
+    /**
+     * Checks that no two fields have the same name: the api keeps only the last of them, so the others' options would
+     * be lost without an error.
+     *
+     * @param list<string> $fields the fields the caller asked for, already checked by checkFields()
+     * @return void
+     * @throws InvalidArgumentException if two fields have the same name
+     */
+    private function checkNoRepeatedFields(array $fields): void
+    {
+        $seen = [];
+        foreach ($fields as $field) {
+            $name = strtolower(explode(':', $field)[0]);
+            if (isset($seen[$name])) {
+                throw new InvalidArgumentException(sprintf(
+                    'The "%s" field is asked for more than once: give it once, with its options joined with colons '
+                        . '(mythic_plus_scores_by_season:current:previous).',
+                    $name
+                ));
+            }
+
+            $seen[$name] = true;
+        }
+    }
+
+    /**
+     * Checks that none of getMythicPlusScores()'s other fields asks for the scores, which would replace the season's.
+     *
+     * @param list<string> $fields the fields the caller asked for, already checked by checkFields()
+     * @return void
+     * @throws InvalidArgumentException if a field asks for the scores
+     */
+    private function checkNoScoresField(array $fields): void
+    {
+        foreach ($fields as $field) {
             $name = strtolower(explode(':', $field)[0]);
             if ($name === self::SCORES_FIELD) {
                 throw new InvalidArgumentException(sprintf(
