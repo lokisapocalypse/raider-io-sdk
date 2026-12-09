@@ -8,6 +8,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 - `Character::getMythicPlusScores()` returns the character's Mythic+ score, in `mythic_plus_scores_by_season`. It takes an optional `$season` (`current` by default, `previous`, a season slug such as `season-mn-1`, or several joined with colons) and an optional `$fields` list to request other profile fields in place of the default ones, `Character::DEFAULT_FIELDS`. It throws an `InvalidArgumentException` for a season or field with an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, and for a field that isn't a string or asks for `mythic_plus_scores_by_season`.
 
+- `ServiceFactory` and `GuzzleAdapter` take an optional `accessKey`, a Raider.IO API key for a higher rate limit, sent with every request as the `access_key` query parameter. The key is kept out of exception messages, the chained Guzzle exception's request and stack trace arguments, and `var_dump()` output.
+
 ### Changed
 
 - `Character::getMythicPlusScores()` no longer requests `mythic_plus_alternate_runs`. Since The War Within, every keystone has both Tyrannical and Fortified, and the API no longer returns alternate runs: 1.0.0's responses already have no `mythic_plus_alternate_runs` key, so this isn't a breaking change.

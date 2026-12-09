@@ -47,6 +47,7 @@ class ServiceFactoryTest extends TestCase
         $this->assertInstanceOf(Client::class, (fn () => $this->client)->call($adapter));
         $this->assertSame(10.0, (fn () => $this->timeout)->call($adapter));
         $this->assertSame(5.0, (fn () => $this->connectTimeout)->call($adapter));
+        $this->assertNull((fn () => $this->accessKey)->call($adapter));
     }
 
     /**
@@ -63,6 +64,29 @@ class ServiceFactoryTest extends TestCase
         $this->assertSame($client, (fn () => $this->client)->call($adapter));
         $this->assertSame(30.0, (fn () => $this->timeout)->call($adapter));
         $this->assertSame(2.5, (fn () => $this->connectTimeout)->call($adapter));
+    }
+
+    /**
+     * Checks that the factory passes the access key it's given to the adapter.
+     *
+     * @return void
+     */
+    public function testCreateCharacterServiceWithAccessKey(): void
+    {
+        $adapter = $this->adapterOf(new ServiceFactory(accessKey: 'abc123'));
+
+        $this->assertSame('abc123', (fn () => $this->accessKey)->call($adapter));
+    }
+
+    /**
+     * Checks that var_dump() and debuggers show the factory's access key masked.
+     *
+     * @return void
+     */
+    public function testDebugInfoHidesAccessKey(): void
+    {
+        $this->assertSame('[hidden]', (new ServiceFactory(accessKey: 'abc123'))->__debugInfo()['accessKey']);
+        $this->assertNull((new ServiceFactory())->__debugInfo()['accessKey']);
     }
 
     /**
