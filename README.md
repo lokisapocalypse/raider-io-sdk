@@ -82,6 +82,7 @@ $factory = new ServiceFactory(
     client: new Client(['proxy' => 'tcp://localhost:8125']),
     timeout: 10.0,
     connectTimeout: 5.0,
+    accessKey: getenv('RAIDER_IO_ACCESS_KEY') ?: null,
 );
 ```
 
@@ -91,8 +92,21 @@ $factory = new ServiceFactory(
 | `client`         | a new Guzzle client | The Guzzle client to send requests with, e.g. one with middleware or a proxy. |
 | `timeout`        | `10.0`              | Seconds to wait for a whole request, or `0` to wait forever.         |
 | `connectTimeout` | `5.0`               | Seconds to wait to connect, or `0` to wait forever.                  |
+| `accessKey`      | `null`              | A Raider.IO API key, for a higher rate limit. `null` or `''` sends none. |
 
 The timeouts are sent with every request, so they apply to a client you pass in as well.
+
+### API key
+
+Raider.IO gives registered applications an API key with a higher rate limit than anonymous requests. Pass it as
+`accessKey`, and it's sent with every request as the `access_key` query parameter. Keep it out of your code: read it
+from an environment variable or your framework's config. An invalid key makes every request throw a
+`RaiderIOException` with a code of `403`.
+
+The key is kept out of exceptions, so it doesn't end up in logs or error trackers: the Guzzle exception a
+`RaiderIOException` chains (`getPrevious()`) has the key taken out of its request's URL, and a connection failure's
+message shows `access_key=[hidden]`. An error response's Guzzle exception still has the response, for headers such as
+`Retry-After`.
 
 ## Error handling
 
@@ -126,6 +140,8 @@ composer install
 composer test         # the unit tests, with no network access
 composer test:live    # calls the real Raider.IO API
 ```
+
+`composer test:live` uses the API key in the `RAIDER_IO_ACCESS_KEY` environment variable, if it's set.
 
 ## Upgrading from 0.x
 

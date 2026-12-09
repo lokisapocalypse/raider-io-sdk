@@ -21,6 +21,8 @@ class ServiceFactory
 
     protected float $connectTimeout;
 
+    protected ?string $accessKey;
+
     /**
      * Builds a factory for the given version of the api.
      *
@@ -29,17 +31,37 @@ class ServiceFactory
      *     proxy, or null for a default one
      * @param float $timeout the seconds to wait for a whole request, or 0 to wait forever
      * @param float $connectTimeout the seconds to wait to connect, or 0 to wait forever
+     * @param string|null $accessKey the Raider.IO api key to send with every request, for its higher rate limit, or
+     *     null or an empty string for none
      */
     public function __construct(
         string $version = 'v1',
         ?ClientInterface $client = null,
         float $timeout = GuzzleAdapter::DEFAULT_TIMEOUT,
-        float $connectTimeout = GuzzleAdapter::DEFAULT_CONNECT_TIMEOUT
+        float $connectTimeout = GuzzleAdapter::DEFAULT_CONNECT_TIMEOUT,
+        #[\SensitiveParameter] ?string $accessKey = null
     ) {
         $this->url = 'https://raider.io/api/' . $version;
         $this->client = $client;
         $this->timeout = $timeout;
         $this->connectTimeout = $connectTimeout;
+        $this->accessKey = $accessKey;
+    }
+
+    /**
+     * Shows the object's properties to var_dump() and debuggers, with the access key masked.
+     *
+     * @return array<string, mixed> the properties, with `[hidden]` in place of a key
+     */
+    public function __debugInfo(): array
+    {
+        /** @var array<string, mixed> $properties */
+        $properties = get_object_vars($this);
+        if ($this->accessKey !== null) {
+            $properties['accessKey'] = '[hidden]';
+        }
+
+        return $properties;
     }
 
     /**
@@ -50,7 +72,13 @@ class ServiceFactory
      */
     public function createCharacterService(): Character
     {
-        $adapter = new GuzzleAdapter($this->url, $this->client, $this->timeout, $this->connectTimeout);
+        $adapter = new GuzzleAdapter(
+            $this->url,
+            $this->client,
+            $this->timeout,
+            $this->connectTimeout,
+            $this->accessKey
+        );
         return new Character($adapter);
     }
 }

@@ -10,6 +10,7 @@ use Fusani\RaiderIO\Exception\NotFoundException;
 use Fusani\RaiderIO\Exception\RaiderIOException;
 use Fusani\RaiderIO\Region;
 use Fusani\RaiderIO\ServiceFactory;
+use GuzzleHttp\Exception\ClientException;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -33,13 +34,43 @@ class CharacterTest extends TestCase
     protected Character $character;
 
     /**
-     * Builds the character service the way a consumer of the SDK would.
+     * Builds the character service the way a consumer of the SDK would, with the api key in the
+     * `RAIDER_IO_ACCESS_KEY` environment variable, if it's set.
      *
      * @return void
      */
     protected function setUp(): void
     {
-        $this->character = (new ServiceFactory())->createCharacterService();
+        $accessKey = getenv('RAIDER_IO_ACCESS_KEY');
+
+        $this->character = (new ServiceFactory(accessKey: $accessKey === false ? null : $accessKey))
+            ->createCharacterService();
+    }
+
+    /**
+     * Checks that the access key is sent, by sending one the api rejects, and that neither the exception nor the
+     * Guzzle exception it chains shows it.
+     *
+     * @return void
+     */
+    public function testInvalidAccessKey(): void
+    {
+        $key = 'notarealkey' . bin2hex(random_bytes(4));
+        $character = (new ServiceFactory(accessKey: $key))->createCharacterService();
+
+        try {
+            $character->getMythicPlusScores(self::NAME, self::REALM, self::REGION);
+            $this->fail('Expected a RaiderIOException.');
+        } catch (RaiderIOException $e) {
+            $this->assertSame(RaiderIOException::class, $e::class);
+            $this->assertSame(403, $e->getCode());
+            $this->assertStringNotContainsString($key, $e->getMessage());
+
+            $previous = $e->getPrevious();
+            $this->assertInstanceOf(ClientException::class, $previous);
+            $this->assertStringNotContainsString($key, $previous->getMessage());
+            $this->assertStringNotContainsString($key, (string) $previous->getRequest()->getUri());
+        }
     }
 
     /**

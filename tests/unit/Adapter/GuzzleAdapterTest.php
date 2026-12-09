@@ -8,7 +8,9 @@ use Fusani\RaiderIO\Exception\NotFoundException;
 use Fusani\RaiderIO\Exception\RaiderIOException;
 use Fusani\RaiderIO\Exception\RateLimitException;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
@@ -37,13 +39,15 @@ class GuzzleAdapterTest extends TestCase
      * @param string $url the url where the requests will be made
      * @param float $timeout the seconds to wait for a whole request
      * @param float $connectTimeout the seconds to wait to connect
+     * @param string|null $accessKey the api key to send with every request, or null for none
      * @return GuzzleAdapter
      */
     protected function adapterReturning(
         array $responses,
         string $url = 'https://raider.io/api/v1',
         float $timeout = GuzzleAdapter::DEFAULT_TIMEOUT,
-        float $connectTimeout = GuzzleAdapter::DEFAULT_CONNECT_TIMEOUT
+        float $connectTimeout = GuzzleAdapter::DEFAULT_CONNECT_TIMEOUT,
+        ?string $accessKey = null
     ): GuzzleAdapter {
         $this->handler = new MockHandler($responses);
 
@@ -53,7 +57,7 @@ class GuzzleAdapterTest extends TestCase
             return $request;
         }));
 
-        return new GuzzleAdapter($url, new Client(['handler' => $stack]), $timeout, $connectTimeout);
+        return new GuzzleAdapter($url, new Client(['handler' => $stack]), $timeout, $connectTimeout, $accessKey);
     }
 
     /**
@@ -285,6 +289,155 @@ class GuzzleAdapterTest extends TestCase
             $this->assertSame('Raider.IO request failed: Connection refused', $e->getMessage());
             $this->assertInstanceOf(ConnectException::class, $e->getPrevious());
         }
+    }
+
+    /**
+     * Checks that the access key is sent as the `access_key` query parameter with every request.
+     *
+     * @return void
+     */
+    public function testGetSendsAccessKey(): void
+    {
+        $adapter = $this->adapterReturning(
+            [new Response(200, [], '{}'), new Response(200, [], '{}')],
+            accessKey: 'abc123'
+        );
+
+        $adapter->get('/characters/profile', ['region' => 'us']);
+        $adapter->get('/mythic-plus/affixes', []);
+
+        $this->assertSame(
+            'https://raider.io/api/v1/characters/profile?region=us&access_key=abc123',
+            (string) $this->requests[0]->getUri()
+        );
+        $this->assertSame(
+            'https://raider.io/api/v1/mythic-plus/affixes?access_key=abc123',
+            (string) $this->requests[1]->getUri()
+        );
+    }
+
+    /**
+     * Checks that an empty access key counts as none, so an unset environment variable doesn't send an empty one.
+     *
+     * @return void
+     */
+    public function testGetWithEmptyAccessKey(): void
+    {
+        $adapter = $this->adapterReturning([new Response(200, [], '{}')], accessKey: '');
+
+        $adapter->get('/characters/profile', ['region' => 'us']);
+
+        $this->assertSame(
+            'https://raider.io/api/v1/characters/profile?region=us',
+            (string) $this->requests[0]->getUri()
+        );
+    }
+
+    /**
+     * Checks that an error response with an access key keeps its exception class, code and message, and chains a
+     * copy of the Guzzle exception with the key hidden in its message and left out of its request, but with its
+     * response. Guzzle leaves the query string out of the message itself.
+     *
+     * @return void
+     */
+    public function testErrorResponseHidesAccessKey(): void
+    {
+        $adapter = $this->adapterReturning(
+            [new Response(429, ['Retry-After' => '30'], '{"message":"Too many requests"}')],
+            accessKey: 'se cr+t/1'
+        );
+
+        try {
+            $adapter->get('/characters/profile', ['region' => 'us']);
+            $this->fail('Expected a RateLimitException.');
+        } catch (RateLimitException $e) {
+            $this->assertSame(429, $e->getCode());
+            $this->assertSame('Raider.IO responded with 429 Too Many Requests: Too many requests', $e->getMessage());
+
+            $previous = $e->getPrevious();
+            $this->assertInstanceOf(ClientException::class, $previous);
+            $this->assertStringNotContainsString('access_key', $previous->getMessage());
+            $this->assertSame(
+                'https://raider.io/api/v1/characters/profile?region=us',
+                (string) $previous->getRequest()->getUri()
+            );
+            $this->assertSame('30', $previous->getResponse()->getHeaderLine('Retry-After'));
+        }
+    }
+
+    /**
+     * Checks that a connection failure with an access key hides the key where the message gives the url, and chains a
+     * TransferException whose request leaves the key out.
+     *
+     * @return void
+     */
+    public function testConnectionFailureHidesAccessKey(): void
+    {
+        $key = 'se cr+t/1';
+        $url = 'https://raider.io/api/v1/characters/profile?' . http_build_query(['access_key' => $key]);
+        $adapter = $this->adapterReturning(
+            [new ConnectException('cURL error 7: refused for ' . $url, new Request('GET', $url))],
+            accessKey: $key
+        );
+
+        try {
+            $adapter->get('/characters/profile', []);
+            $this->fail('Expected a RaiderIOException.');
+        } catch (RaiderIOException $e) {
+            $this->assertSame(RaiderIOException::class, $e::class);
+            $this->assertSame(0, $e->getCode());
+            $this->assertSame(
+                'Raider.IO request failed: cURL error 7: refused for '
+                    . 'https://raider.io/api/v1/characters/profile?access_key=[hidden]',
+                $e->getMessage()
+            );
+
+            $previous = $e->getPrevious();
+            $this->assertInstanceOf(TransferException::class, $previous);
+            $this->assertSame(
+                'https://raider.io/api/v1/characters/profile',
+                (string) $previous->getRequest()->getUri()
+            );
+        }
+    }
+
+    /**
+     * Checks that the access key isn't an argument anywhere in a failed request's stack traces, which error trackers
+     * record when PHP keeps exception arguments.
+     *
+     * @return void
+     */
+    public function testExceptionTracesHideAccessKey(): void
+    {
+        $previous = ini_set('zend.exception_ignore_args', '0');
+        $adapter = $this->adapterReturning([new Response(403)], accessKey: 'abc123');
+
+        try {
+            $adapter->get('/characters/profile', ['region' => 'us']);
+            $this->fail('Expected a RaiderIOException.');
+        } catch (RaiderIOException $e) {
+            for ($exception = $e; $exception !== null; $exception = $exception->getPrevious()) {
+                $trace = json_encode($exception->getTrace(), JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_UNESCAPED_SLASHES);
+                $this->assertIsString($trace);
+                $this->assertStringContainsString('"region":"us"', $trace);
+                $this->assertStringNotContainsString('abc123', $trace);
+            }
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $previous);
+        }
+    }
+
+    /**
+     * Checks that var_dump() and debuggers show the access key masked.
+     *
+     * @return void
+     */
+    public function testDebugInfoHidesAccessKey(): void
+    {
+        $adapter = $this->adapterReturning([], accessKey: 'abc123');
+
+        $this->assertSame('[hidden]', $adapter->__debugInfo()['accessKey']);
+        $this->assertNull($this->adapterReturning([])->__debugInfo()['accessKey']);
     }
 
     /**
