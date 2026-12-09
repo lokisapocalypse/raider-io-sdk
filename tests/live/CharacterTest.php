@@ -113,7 +113,8 @@ class CharacterTest extends TestCase
     }
 
     /**
-     * Checks that a known character's profile comes back with the current season's score and its Mythic+ best runs.
+     * Checks that a known character's profile comes back with the current season's score and its Mythic+ best runs. The
+     * score list may be empty right after a new season starts, so the entry's slug is checked only when there is one.
      *
      * @return void
      */
@@ -128,9 +129,11 @@ class CharacterTest extends TestCase
         $this->assertIsList($profile['mythic_plus_best_runs']);
 
         $seasons = $this->seasonScores($profile);
-        $this->assertCount(1, $seasons);
-        $this->assertIsString($seasons[0]['season'] ?? null);
-        $this->assertStringStartsWith('season-', $seasons[0]['season']);
+        $this->assertLessThanOrEqual(1, count($seasons));
+        foreach ($seasons as $season) {
+            $this->assertIsString($season['season'] ?? null);
+            $this->assertStringStartsWith('season-', $season['season']);
+        }
     }
 
     /**
@@ -157,7 +160,8 @@ class CharacterTest extends TestCase
     }
 
     /**
-     * Checks that the caller's fields replace the default ones.
+     * Checks that the caller's fields replace the default ones. The current season's score list may be empty right
+     * after a new season starts.
      *
      * @return void
      */
@@ -170,7 +174,7 @@ class CharacterTest extends TestCase
             fields: ['mythic_plus_recent_runs'],
         );
 
-        $this->assertCount(1, $this->seasonScores($profile));
+        $this->assertLessThanOrEqual(1, count($this->seasonScores($profile)));
         $this->assertArrayHasKey('mythic_plus_recent_runs', $profile);
         $this->assertArrayNotHasKey('mythic_plus_best_runs', $profile);
     }
