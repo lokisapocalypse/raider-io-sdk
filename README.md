@@ -45,6 +45,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `Character` | `getProfile(string $character, string $realm, Region $region, array $fields = []): array` | `/characters/profile` |
 | `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
 | `MythicPlus` | `getAffixes(Region $region, Language $language = Language::English): array` | `/mythic-plus/affixes` |
+| `MythicPlus` | `getStaticData(Expansion $expansion): array` | `/mythic-plus/static-data` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -93,6 +94,23 @@ $affixes = (new ServiceFactory())->createMythicPlusService()->getAffixes(Region:
 
 echo $affixes['title']; // e.g. Xal'ataths Handel: Pulsare, Verstärkt, Tyrannisch, Xal'ataths List
 ```
+
+`getStaticData()` returns an expansion's Mythic+ `seasons` and `dungeons`. Each season has its `slug` (the value
+`getMythicPlusScores()` takes as `$season`), `name`, `short_name`, `is_main_season`, its `starts` and `ends` time in
+each region and the `dungeons` in its rotation. Each dungeon has its `id`, `challenge_mode_id`, `slug`, `name`,
+`short_name` and `keystone_timer_seconds`:
+
+```php
+use Fusani\RaiderIO\Expansion;
+
+$data = (new ServiceFactory())->createMythicPlusService()->getStaticData(Expansion::Midnight);
+
+echo $data['seasons'][0]['slug']; // e.g. season-mn-2
+```
+
+`Expansion` has a case for each expansion Raider.IO has Mythic+ data for: `Legion`, `BattleForAzeroth`,
+`Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The API answers an unknown expansion with empty lists and
+no error, so the enum keeps a wrong id from going unnoticed.
 
 `Language` has a case for each language Raider.IO translates into: `English`, `Russian`, `Korean`,
 `SimplifiedChinese`, `Portuguese`, `Italian`, `French`, `Spanish`, `German` and `TraditionalChinese`.

@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(MythicPlus::class)]
 #[UsesClass(Region::class)]
 #[UsesClass(Language::class)]
+#[UsesClass(Expansion::class)]
 class MythicPlusTest extends TestCase
 {
     /**
@@ -24,7 +25,9 @@ class MythicPlusTest extends TestCase
     {
         $response = ['region' => 'us', 'title' => 'Fortified, Tyrannical', 'affix_details' => []];
 
-        $mythicPlus = new MythicPlus($this->expectRequest(['region' => 'us', 'locale' => 'en'], $response));
+        $mythicPlus = new MythicPlus(
+            $this->expectRequest('/mythic-plus/affixes', ['region' => 'us', 'locale' => 'en'], $response)
+        );
 
         $this->assertSame($response, $mythicPlus->getAffixes(Region::US));
     }
@@ -36,24 +39,43 @@ class MythicPlusTest extends TestCase
      */
     public function testGetAffixesWithLanguage(): void
     {
-        $mythicPlus = new MythicPlus($this->expectRequest(['region' => 'eu', 'locale' => 'de']));
+        $mythicPlus = new MythicPlus(
+            $this->expectRequest('/mythic-plus/affixes', ['region' => 'eu', 'locale' => 'de'])
+        );
 
         $mythicPlus->getAffixes(Region::EU, Language::German);
     }
 
     /**
-     * Builds an adapter that expects a single request for the affixes with the given parameters.
+     * Checks that the static data is requested with the expansion's id, and that the response is returned as it is.
      *
-     * @param array<string, string> $params the query parameters the request should have
+     * @return void
+     */
+    public function testGetStaticData(): void
+    {
+        $response = ['seasons' => [['slug' => 'season-mn-1']], 'dungeons' => [['id' => 15093]]];
+
+        $mythicPlus = new MythicPlus(
+            $this->expectRequest('/mythic-plus/static-data', ['expansion_id' => 11], $response)
+        );
+
+        $this->assertSame($response, $mythicPlus->getStaticData(Expansion::Midnight));
+    }
+
+    /**
+     * Builds an adapter that expects a single request to the path with the given parameters.
+     *
+     * @param string $path the path the request should go to
+     * @param array<string, string|int> $params the query parameters the request should have
      * @param array<mixed> $response what the adapter returns
      * @return Adapter the mocked adapter
      */
-    private function expectRequest(array $params, array $response = []): Adapter
+    private function expectRequest(string $path, array $params, array $response = []): Adapter
     {
         $adapter = $this->createMock(Adapter::class);
         $adapter->expects($this->once())
             ->method('get')
-            ->with('/mythic-plus/affixes', $params)
+            ->with($path, $params)
             ->willReturn($response);
 
         return $adapter;

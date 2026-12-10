@@ -46,4 +46,21 @@ class MythicPlus
             ]
         );
     }
+
+    /**
+     * Gets an expansion's Mythic+ seasons and dungeons.
+     *
+     * The response has `seasons`, a list with each season's `slug`, `name`, `short_name`, `blizzard_season_id`,
+     * `is_main_season`, `seasonal_affix`, its `starts` and `ends` time in each region and its `dungeons`, and
+     * `dungeons`, a list with each of the expansion's dungeons' `id`, `challenge_mode_id`, `slug`, `name`,
+     * `short_name`, `keystone_timer_seconds`, `icon_url` and `background_image_url`.
+     *
+     * @param Expansion $expansion the expansion whose seasons and dungeons we need
+     * @return array<mixed> the expansion's seasons and dungeons
+     * @throws RaiderIOException if the request fails or the api responds with an error
+     */
+    public function getStaticData(Expansion $expansion): array
+    {
+        return $this->adapter->get('/mythic-plus/static-data', ['expansion_id' => $expansion->value]);
+    }
 }

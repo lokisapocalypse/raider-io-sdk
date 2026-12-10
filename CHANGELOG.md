@@ -6,6 +6,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
+- `MythicPlus::getStaticData()` returns an expansion's Mythic+ seasons (with their slugs and start and end times in each region) and dungeons (with their ids, slugs, names and keystone timers). The new `Expansion` enum has a case for each expansion Raider.IO has Mythic+ data for, Legion to Midnight: the API answers an unknown expansion id with empty lists and no error, so the enum keeps a wrong id from going unnoticed.
+
 - `MythicPlus::getAffixes()` returns the week's Mythic+ affixes in a region, with their names and descriptions in the `Language` given (English by default). Build the service with `ServiceFactory::createMythicPlusService()`. The new `Language` enum has a case for each of the 10 languages Raider.IO translates into: the API answers an unknown locale in English without an error, so the enum keeps a typo from going unnoticed.
 
 - `Character::getMythicPlusScores()` returns the character's Mythic+ score, in `mythic_plus_scores_by_season`. It takes an optional `$season` (`current` by default, `previous`, a season slug such as `season-mn-1`, or several joined with colons) and an optional `$fields` list to request other profile fields in place of the default ones, `Character::DEFAULT_FIELDS`. It throws an `InvalidArgumentException` for a season or field with an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, and for a field that isn't a string or asks for `mythic_plus_scores_by_season`.

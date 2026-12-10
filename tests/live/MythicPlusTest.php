@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fusani\RaiderIO\Live;
 
+use Fusani\RaiderIO\Expansion;
 use Fusani\RaiderIO\Language;
 use Fusani\RaiderIO\MythicPlus;
 use Fusani\RaiderIO\Region;
@@ -77,5 +78,52 @@ class MythicPlusTest extends TestCase
         $this->assertIsArray($german['affix_details'] ?? null);
         $this->assertSame(array_column($english['affix_details'], 'id'), array_column($german['affix_details'], 'id'));
         $this->assertNotSame($english['title'], $german['title']);
+    }
+
+    /**
+     * Checks that every expansion has seasons and dungeons, each season with a slug and a start time in each region
+     * and each dungeon with an id, a slug and a name, so a renumbered expansion id gets caught.
+     *
+     * @return void
+     */
+    public function testGetStaticData(): void
+    {
+        foreach (Expansion::cases() as $expansion) {
+            $data = $this->mythicPlus->getStaticData($expansion);
+
+            $this->assertIsList($data['seasons'] ?? null, $expansion->name);
+            $this->assertNotEmpty($data['seasons'], $expansion->name);
+            foreach ($data['seasons'] as $season) {
+                $this->assertIsArray($season);
+                $this->assertIsString($season['slug'] ?? null);
+                $this->assertIsArray($season['starts'] ?? null);
+                $this->assertArrayHasKey(Region::US->value, $season['starts']);
+            }
+
+            $this->assertIsList($data['dungeons'] ?? null, $expansion->name);
+            $this->assertNotEmpty($data['dungeons'], $expansion->name);
+            foreach ($data['dungeons'] as $dungeon) {
+                $this->assertIsArray($dungeon);
+                $this->assertIsInt($dungeon['id'] ?? null);
+                $this->assertIsString($dungeon['slug'] ?? null);
+                $this->assertIsString($dungeon['name'] ?? null);
+            }
+        }
+    }
+
+    /**
+     * Checks that the static data is for the expansion asked for, using The War Within's first season and one of its
+     * dungeons, which won't change now the expansion is over.
+     *
+     * @return void
+     */
+    public function testGetStaticDataForExpansion(): void
+    {
+        $data = $this->mythicPlus->getStaticData(Expansion::TheWarWithin);
+
+        $this->assertIsArray($data['seasons'] ?? null);
+        $this->assertIsArray($data['dungeons'] ?? null);
+        $this->assertContains('season-tww-1', array_column($data['seasons'], 'slug'));
+        $this->assertContains('arakara-city-of-echoes', array_column($data['dungeons'], 'slug'));
     }
 }
