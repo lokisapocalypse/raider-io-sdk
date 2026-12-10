@@ -45,6 +45,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `Character` | `getProfile(string $character, string $realm, Region $region, array $fields = []): array` | `/characters/profile` |
 | `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
 | `MythicPlus` | `getAffixes(Region $region, Language $language = Language::English): array` | `/mythic-plus/affixes` |
+| `MythicPlus` | `getStaticData(Expansion $expansion): array` | `/mythic-plus/static-data` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -93,6 +94,30 @@ $affixes = (new ServiceFactory())->createMythicPlusService()->getAffixes(Region:
 
 echo $affixes['title']; // e.g. Xal'ataths Handel: Pulsare, Verstärkt, Tyrannisch, Xal'ataths List
 ```
+
+`getStaticData()` returns an expansion's Mythic+ `seasons` and `dungeons`. Each season has its `slug` (the value
+`getMythicPlusScores()` takes as `$season`), `name`, `short_name`, `is_main_season`, its `starts` and `ends` time in
+each region and the `dungeons` in its rotation. A season that's still running has a far-future placeholder in `ends`
+(such as `2030-01-01T00:00:00Z`), not a real end date. Each dungeon has its `id`, `challenge_mode_id`, `slug`, `name`,
+`short_name` and `keystone_timer_seconds`.
+
+The seasons come in no promised order, and include side seasons such as `season-mn-1-break-the-meta`, so pick a season
+by its fields rather than its position:
+
+```php
+use Fusani\RaiderIO\Expansion;
+
+$data = (new ServiceFactory())->createMythicPlusService()->getStaticData(Expansion::Midnight);
+
+$main = array_filter($data['seasons'], fn (array $season): bool => $season['is_main_season']);
+
+echo implode(', ', array_column($main, 'slug')); // e.g. season-mn-2, season-mn-1
+```
+
+`Expansion` has a case for each expansion with Mythic+ seasons on Raider.IO: `Legion`, `BattleForAzeroth`,
+`Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The API answers an unknown expansion with empty lists and
+no error, so the enum keeps a wrong id from going unnoticed. Earlier expansions are left out: Warlords of Draenor
+(`5`) and older had Challenge Modes, not Mythic+, so their ids return a few dungeons and no seasons.
 
 `Language` has a case for each language Raider.IO translates into: `English`, `Russian`, `Korean`,
 `SimplifiedChinese`, `Portuguese`, `Italian`, `French`, `Spanish`, `German` and `TraditionalChinese`.
