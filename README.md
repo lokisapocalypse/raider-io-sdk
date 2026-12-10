@@ -46,6 +46,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
 | `MythicPlus` | `getAffixes(Region $region, Language $language = Language::English): array` | `/mythic-plus/affixes` |
 | `MythicPlus` | `getStaticData(Expansion $expansion): array` | `/mythic-plus/static-data` |
+| `MythicPlus` | `getScoreTiers(string $season = 'current'): array` | `/mythic-plus/score-tiers` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -112,6 +113,26 @@ $data = (new ServiceFactory())->createMythicPlusService()->getStaticData(Expansi
 $main = array_filter($data['seasons'], fn (array $season): bool => $season['is_main_season']);
 
 echo implode(', ', array_column($main, 'slug')); // e.g. season-mn-2, season-mn-1
+```
+
+`getScoreTiers()` returns the score tiers Raider.IO colors Mythic+ scores by, highest score first. Each tier has the
+lowest `score` in it and its color as `rgbHex`, `rgbDecimal`, `rgbFloat` and `rgbInteger`, so a score takes the color of
+the first tier it reaches. A score below the last tier has no color. It takes `current` (the default) or a season slug
+such as `season-mn-1`. The API answers an unknown slug with a server error, which throws a `RaiderIOException`.
+`previous`, which the API doesn't take here, and a season that isn't a single name of lower-case letters, digits,
+underscores and hyphens throw an `InvalidArgumentException`.
+
+```php
+$tiers = (new ServiceFactory())->createMythicPlusService()->getScoreTiers();
+
+$score = 3100;
+$color = '#ffffff'; // for a score below the last tier
+foreach ($tiers as $tier) {
+    if ($score >= $tier['score']) {
+        $color = $tier['rgbHex']; // the color Raider.IO shows the score in
+        break;
+    }
+}
 ```
 
 `Expansion` has a case for each expansion with Mythic+ seasons on Raider.IO: `Legion`, `BattleForAzeroth`,

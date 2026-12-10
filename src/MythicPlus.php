@@ -6,6 +6,7 @@ namespace Fusani\RaiderIO;
 
 use Fusani\RaiderIO\Adapter\Adapter;
 use Fusani\RaiderIO\Exception\RaiderIOException;
+use InvalidArgumentException;
 
 /**
  * Service for the Raider.IO Mythic+ endpoints.
@@ -65,5 +66,37 @@ class MythicPlus
     public function getStaticData(Expansion $expansion): array
     {
         return $this->adapter->get('/mythic-plus/static-data', ['expansion_id' => $expansion->value]);
+    }
+
+    /**
+     * Gets the score tiers Raider.IO colors Mythic+ scores by, for a season.
+     *
+     * The response is a list of tiers, highest score first, each with the lowest `score` in the tier and its color as
+     * `rgbHex`, `rgbDecimal`, `rgbFloat` and `rgbInteger`. A score takes the color of the first tier whose `score` it
+     * reaches.
+     *
+     * @param string $season the season whose tiers we need: `current` or a season slug such as `season-mn-1`. The api
+     *     answers an unknown slug with a server error.
+     * @return array<mixed> the season's score tiers
+     * @throws InvalidArgumentException if the season is `previous`, which the api doesn't take, or isn't a single name
+     *     made only of lower-case letters, digits, underscores and hyphens, since slugs are lower case
+     * @throws RaiderIOException if the request fails or the api responds with an error
+     */
+    public function getScoreTiers(string $season = 'current'): array
+    {
+        if ($season === 'previous') {
+            throw new InvalidArgumentException(
+                'getScoreTiers() doesn\'t take "previous": give the previous season\'s slug, such as season-mn-1.'
+            );
+        }
+
+        if (preg_match('/\A[a-z0-9_-]+\z/', $season) !== 1) {
+            throw new InvalidArgumentException(sprintf(
+                '"%s" isn\'t a season: give one season slug, such as season-mn-1, or current.',
+                $season
+            ));
+        }
+
+        return $this->adapter->get('/mythic-plus/score-tiers', ['season' => $season]);
     }
 }
