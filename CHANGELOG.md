@@ -6,7 +6,7 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
-- `MythicPlus::getStaticData()` returns an expansion's Mythic+ seasons (with their slugs and start and end times in each region) and dungeons (with their ids, slugs, names and keystone timers). The new `Expansion` enum has a case for each expansion Raider.IO has Mythic+ data for, Legion to Midnight: the API answers an unknown expansion id with empty lists and no error, so the enum keeps a wrong id from going unnoticed.
+- `MythicPlus::getStaticData()` returns an expansion's Mythic+ seasons (with their slugs and start and end times in each region, where a running season's end is a far-future placeholder) and dungeons (with their ids, slugs, names and keystone timers). The new `Expansion` enum has a case for each expansion with Mythic+ seasons, Legion to Midnight: the API answers an unknown expansion id with empty lists and no error, so the enum keeps a wrong id from going unnoticed.
 
 - `MythicPlus::getAffixes()` returns the week's Mythic+ affixes in a region, with their names and descriptions in the `Language` given (English by default). Build the service with `ServiceFactory::createMythicPlusService()`. The new `Language` enum has a case for each of the 10 languages Raider.IO translates into: the API answers an unknown locale in English without an error, so the enum keeps a typo from going unnoticed.
 

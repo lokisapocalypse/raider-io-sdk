@@ -97,20 +97,27 @@ echo $affixes['title']; // e.g. Xal'ataths Handel: Pulsare, Verstärkt, Tyrannis
 
 `getStaticData()` returns an expansion's Mythic+ `seasons` and `dungeons`. Each season has its `slug` (the value
 `getMythicPlusScores()` takes as `$season`), `name`, `short_name`, `is_main_season`, its `starts` and `ends` time in
-each region and the `dungeons` in its rotation. Each dungeon has its `id`, `challenge_mode_id`, `slug`, `name`,
-`short_name` and `keystone_timer_seconds`:
+each region and the `dungeons` in its rotation. A season that's still running has a far-future placeholder in `ends`
+(such as `2030-01-01T00:00:00Z`), not a real end date. Each dungeon has its `id`, `challenge_mode_id`, `slug`, `name`,
+`short_name` and `keystone_timer_seconds`.
+
+The seasons come in no promised order, and include side seasons such as `season-mn-1-break-the-meta`, so pick a season
+by its fields rather than its position:
 
 ```php
 use Fusani\RaiderIO\Expansion;
 
 $data = (new ServiceFactory())->createMythicPlusService()->getStaticData(Expansion::Midnight);
 
-echo $data['seasons'][0]['slug']; // e.g. season-mn-2
+$main = array_filter($data['seasons'], fn (array $season): bool => $season['is_main_season']);
+
+echo implode(', ', array_column($main, 'slug')); // e.g. season-mn-2, season-mn-1
 ```
 
-`Expansion` has a case for each expansion Raider.IO has Mythic+ data for: `Legion`, `BattleForAzeroth`,
+`Expansion` has a case for each expansion with Mythic+ seasons on Raider.IO: `Legion`, `BattleForAzeroth`,
 `Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The API answers an unknown expansion with empty lists and
-no error, so the enum keeps a wrong id from going unnoticed.
+no error, so the enum keeps a wrong id from going unnoticed. Earlier expansions are left out: Warlords of Draenor
+(`5`) and older had Challenge Modes, not Mythic+, so their ids return a few dungeons and no seasons.
 
 `Language` has a case for each language Raider.IO translates into: `English`, `Russian`, `Korean`,
 `SimplifiedChinese`, `Portuguese`, `Italian`, `French`, `Spanish`, `German` and `TraditionalChinese`.

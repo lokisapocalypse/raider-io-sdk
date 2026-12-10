@@ -10,6 +10,7 @@ use Fusani\RaiderIO\MythicPlus;
 use Fusani\RaiderIO\Region;
 use Fusani\RaiderIO\ServiceFactory;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -81,34 +82,49 @@ class MythicPlusTest extends TestCase
     }
 
     /**
-     * Checks that every expansion has seasons and dungeons, each season with a slug and a start time in each region
-     * and each dungeon with an id, a slug and a name, so a renumbered expansion id gets caught.
+     * Checks that the expansion has seasons and dungeons, each season with a slug and a start time in each region and
+     * each dungeon with an id, a slug and a name, so a renumbered expansion id gets caught.
      *
+     * @param Expansion $expansion the expansion to check
      * @return void
      */
-    public function testGetStaticData(): void
+    #[DataProvider('expansionProvider')]
+    public function testGetStaticData(Expansion $expansion): void
     {
-        foreach (Expansion::cases() as $expansion) {
-            $data = $this->mythicPlus->getStaticData($expansion);
+        $data = $this->mythicPlus->getStaticData($expansion);
 
-            $this->assertIsList($data['seasons'] ?? null, $expansion->name);
-            $this->assertNotEmpty($data['seasons'], $expansion->name);
-            foreach ($data['seasons'] as $season) {
-                $this->assertIsArray($season);
-                $this->assertIsString($season['slug'] ?? null);
-                $this->assertIsArray($season['starts'] ?? null);
-                $this->assertArrayHasKey(Region::US->value, $season['starts']);
-            }
-
-            $this->assertIsList($data['dungeons'] ?? null, $expansion->name);
-            $this->assertNotEmpty($data['dungeons'], $expansion->name);
-            foreach ($data['dungeons'] as $dungeon) {
-                $this->assertIsArray($dungeon);
-                $this->assertIsInt($dungeon['id'] ?? null);
-                $this->assertIsString($dungeon['slug'] ?? null);
-                $this->assertIsString($dungeon['name'] ?? null);
-            }
+        $this->assertIsList($data['seasons'] ?? null);
+        $this->assertNotEmpty($data['seasons']);
+        foreach ($data['seasons'] as $season) {
+            $this->assertIsArray($season);
+            $this->assertIsString($season['slug'] ?? null);
+            $this->assertIsArray($season['starts'] ?? null, $season['slug']);
+            $this->assertArrayHasKey(Region::US->value, $season['starts'], $season['slug']);
         }
+
+        $this->assertIsList($data['dungeons'] ?? null);
+        $this->assertNotEmpty($data['dungeons']);
+        foreach ($data['dungeons'] as $dungeon) {
+            $this->assertIsArray($dungeon);
+            $this->assertIsInt($dungeon['id'] ?? null);
+            $this->assertIsString($dungeon['slug'] ?? null, (string) $dungeon['id']);
+            $this->assertIsString($dungeon['name'] ?? null, (string) $dungeon['id']);
+        }
+    }
+
+    /**
+     * Lists every expansion, so each gets its own live test and a failure names it.
+     *
+     * @return array<string, array{Expansion}>
+     */
+    public static function expansionProvider(): array
+    {
+        $expansions = [];
+        foreach (Expansion::cases() as $expansion) {
+            $expansions[$expansion->name] = [$expansion];
+        }
+
+        return $expansions;
     }
 
     /**

@@ -55,6 +55,9 @@ class MythicPlus
      * `dungeons`, a list with each of the expansion's dungeons' `id`, `challenge_mode_id`, `slug`, `name`,
      * `short_name`, `keystone_timer_seconds`, `icon_url` and `background_image_url`.
      *
+     * The seasons come in no promised order and include side seasons, marked by `is_main_season`. A season that's
+     * still running has a far-future placeholder in `ends`, not a real end date.
+     *
      * @param Expansion $expansion the expansion whose seasons and dungeons we need
      * @return array<mixed> the expansion's seasons and dungeons
      * @throws RaiderIOException if the request fails or the api responds with an error
