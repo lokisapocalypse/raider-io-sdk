@@ -13,6 +13,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(ServiceFactory::class)]
 #[UsesClass(Character::class)]
 #[UsesClass(GuzzleAdapter::class)]
+#[UsesClass(MythicPlus::class)]
 class ServiceFactoryTest extends TestCase
 {
     /**
@@ -75,6 +76,27 @@ class ServiceFactoryTest extends TestCase
     {
         $adapter = $this->adapterOf(new ServiceFactory(accessKey: 'abc123'));
 
+        $this->assertSame('abc123', (fn () => $this->accessKey)->call($adapter));
+    }
+
+    /**
+     * Checks that the factory builds a Mythic+ service whose Guzzle adapter has the factory's url, client, timeouts and
+     * access key.
+     *
+     * @return void
+     */
+    public function testCreateMythicPlusService(): void
+    {
+        $client = new Client();
+        $factory = new ServiceFactory('v2', $client, 30.0, 2.5, 'abc123');
+
+        $adapter = (fn () => $this->adapter)->call($factory->createMythicPlusService());
+
+        $this->assertInstanceOf(GuzzleAdapter::class, $adapter);
+        $this->assertSame('https://raider.io/api/v2', $adapter->getBaseUrl());
+        $this->assertSame($client, (fn () => $this->client)->call($adapter));
+        $this->assertSame(30.0, (fn () => $this->timeout)->call($adapter));
+        $this->assertSame(2.5, (fn () => $this->connectTimeout)->call($adapter));
         $this->assertSame('abc123', (fn () => $this->accessKey)->call($adapter));
     }
 

@@ -72,13 +72,34 @@ class ServiceFactory
      */
     public function createCharacterService(): Character
     {
-        $adapter = new GuzzleAdapter(
+        return new Character($this->createAdapter());
+    }
+
+    /**
+     * Creates the Mythic+ service, with a Guzzle adapter for the api.
+     *
+     * @return MythicPlus the Mythic+ service
+     * @throws InvalidArgumentException if a timeout is negative
+     */
+    public function createMythicPlusService(): MythicPlus
+    {
+        return new MythicPlus($this->createAdapter());
+    }
+
+    /**
+     * Creates a Guzzle adapter for the api with the factory's url, client, timeouts and access key.
+     *
+     * @return GuzzleAdapter the adapter
+     * @throws InvalidArgumentException if a timeout is negative
+     */
+    private function createAdapter(): GuzzleAdapter
+    {
+        return new GuzzleAdapter(
             $this->url,
             $this->client,
             $this->timeout,
             $this->connectTimeout,
             $this->accessKey
         );
-        return new Character($adapter);
     }
 }

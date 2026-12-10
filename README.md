@@ -44,6 +44,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 |-------------|-----------------------------------------------------------------|-----------------------|
 | `Character` | `getProfile(string $character, string $realm, Region $region, array $fields = []): array` | `/characters/profile` |
 | `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
+| `MythicPlus` | `getAffixes(Region $region, Language $language = Language::English): array` | `/mythic-plus/affixes` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -80,6 +81,21 @@ $profile = $characters->getMythicPlusScores('Naowh', 'Tarren Mill', Region::EU, 
     'mythic_plus_recent_runs',
 ]);
 ```
+
+`getAffixes()` returns the week's Mythic+ affixes in a region: their combined `title`, a `leaderboard_url` for the
+week's runs, and `affix_details`, a list with each affix's `id`, `name`, `description`, `icon`, `icon_url` and
+`wowhead_url`. `$language` sets the language of the names and descriptions (sent as the API's `locale`):
+
+```php
+use Fusani\RaiderIO\Language;
+
+$affixes = (new ServiceFactory())->createMythicPlusService()->getAffixes(Region::EU, Language::German);
+
+echo $affixes['title']; // e.g. Xal'ataths Handel: Pulsare, Verstärkt, Tyrannisch, Xal'ataths List
+```
+
+`Language` has a case for each language Raider.IO translates into: `English`, `Russian`, `Korean`,
+`SimplifiedChinese`, `Portuguese`, `Italian`, `French`, `Spanish`, `German` and `TraditionalChinese`.
 
 `Region` has a case for each region Raider.IO supports: `US`, `EU`, `KR`, `TW` and `CN`. A realm can be its name
 (`Tarren Mill`) or its slug (`tarren-mill`).
