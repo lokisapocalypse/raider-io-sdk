@@ -50,6 +50,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `MythicPlus` | `getScoreTiers(string $season = 'current'): array` | `/mythic-plus/score-tiers` |
 | `MythicPlus` | `getRuns(string $season = 'current', ?Region $region = null, string $dungeon = 'all', string $affixes = 'all', int $page = 0): array` | `/mythic-plus/runs` |
 | `MythicPlus` | `getRunDetails(string $season, int $id): array` | `/mythic-plus/run-details` |
+| `Raiding` | `getStaticData(Expansion $expansion): array` | `/raiding/static-data` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -187,10 +188,31 @@ foreach ($run['roster'] as $member) {
 }
 ```
 
-`Expansion` has a case for each expansion with Mythic+ seasons on Raider.IO: `Legion`, `BattleForAzeroth`,
-`Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The API answers an unknown expansion with empty lists and
-no error, so the enum keeps a wrong id from going unnoticed. Earlier expansions are left out: Warlords of Draenor
-(`5`) and older had Challenge Modes, not Mythic+, so their ids return a few dungeons and no seasons.
+`Raiding::getStaticData()` returns an expansion's `raids`. Each raid has its `id`, `slug`, `name`, `short_name`,
+`icon` (missing for Legion's raids), its `starts` and `ends` time in each region and its `encounters`, each boss with
+its `id`, `slug` and `name`. The raids come in no promised order and include raids that haven't opened yet, with future
+`starts` times. In the expansion that's still running, the latest raid has a far-future placeholder in `ends` (such as
+`2030-01-01T00:00:00Z`), not a real end date.
+
+Besides the raids themselves, the list can have combined tiers, such as `tier-mn-1`, and later versions of earlier
+raids, such as Shadowlands' `fated-*` and Dragonflight's `awakened-*`. Their bosses also appear under the original
+raid, so count each boss once by its `slug` if you add them up.
+
+```php
+use Fusani\RaiderIO\Expansion;
+
+$data = (new ServiceFactory())->createRaidingService()->getStaticData(Expansion::Midnight);
+
+foreach ($data['raids'] as $raid) {
+    echo $raid['name'], ': ', count($raid['encounters']), " bosses\n";
+}
+```
+
+`Expansion` has a case for each expansion with Mythic+ seasons and raids on Raider.IO: `Legion`, `BattleForAzeroth`,
+`Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The Mythic+ static data endpoint answers an unknown
+expansion with empty lists and no error, so the enum keeps a wrong id from going unnoticed. Earlier expansions are left
+out: Warlords of Draenor (`5`) and older had Challenge Modes, not Mythic+, so their ids return a few dungeons and no
+seasons, and the raiding endpoint doesn't take them.
 
 `Language` has a case for each language Raider.IO translates into: `English`, `Russian`, `Korean`,
 `SimplifiedChinese`, `Portuguese`, `Italian`, `French`, `Spanish`, `German` and `TraditionalChinese`.
