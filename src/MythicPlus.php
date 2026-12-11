@@ -160,13 +160,7 @@ class MythicPlus
      */
     public function getRunDetails(string $season, int $id): array
     {
-        if ($season === 'current') {
-            throw new InvalidArgumentException(
-                'getRunDetails() doesn\'t take "current": give the run\'s season slug, such as season-mn-2.'
-            );
-        }
-
-        $this->checkSeason($season, 'getRunDetails');
+        $this->checkSeason($season, 'getRunDetails', false);
 
         if ($id < 1) {
             throw new InvalidArgumentException(sprintf('Run ids start at 1, so there\'s no run %d.', $id));
@@ -176,27 +170,32 @@ class MythicPlus
     }
 
     /**
-     * Checks that a season is one the Mythic+ endpoints take: `current` or a single season slug.
+     * Checks that a season is one the Mythic+ endpoints take: a single season slug, or `current` where it's allowed.
      *
      * @param string $season the season to check
      * @param string $method the method it was given to, for the exception's message
+     * @param bool $allowsCurrent whether the method takes `current`, which getRunDetails() doesn't, since run ids are
+     *     numbered within a season
      * @return void
-     * @throws InvalidArgumentException if the season is `previous`, which these endpoints don't take, or isn't a single
-     *     name made only of lower-case letters, digits, underscores and hyphens, since slugs are lower case
+     * @throws InvalidArgumentException if the season is `previous`, which these endpoints don't take, or `current` when
+     *     it isn't allowed, or isn't a single name made only of lower-case letters, digits, underscores and hyphens,
+     *     since slugs are lower case
      */
-    private function checkSeason(string $season, string $method): void
+    private function checkSeason(string $season, string $method, bool $allowsCurrent = true): void
     {
-        if ($season === 'previous') {
+        if ($season === 'previous' || ($season === 'current' && !$allowsCurrent)) {
             throw new InvalidArgumentException(sprintf(
-                '%s() doesn\'t take "previous": give the previous season\'s slug, such as season-mn-1.',
-                $method
+                '%s() doesn\'t take "%s": give the season\'s slug, such as season-mn-1.',
+                $method,
+                $season
             ));
         }
 
         if (preg_match('/\A[a-z0-9_-]+\z/', $season) !== 1) {
             throw new InvalidArgumentException(sprintf(
-                '"%s" isn\'t a season: give one season slug, such as season-mn-1, or current.',
-                $season
+                '"%s" isn\'t a season: give one season slug, such as season-mn-1%s.',
+                $season,
+                $allowsCurrent ? ', or current' : ''
             ));
         }
     }

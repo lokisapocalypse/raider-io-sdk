@@ -259,7 +259,7 @@ class MythicPlusTest extends TestCase
 
     /**
      * Checks that seasons that aren't a single lower-case slug are rejected without a request, since the api answers
-     * them with a 400 or a 500.
+     * them with a 400 or a 500, and that the message doesn't suggest `current`, which getRunDetails() doesn't take.
      *
      * @param string $season the season to reject
      * @return void
@@ -271,7 +271,9 @@ class MythicPlusTest extends TestCase
         $adapter->expects($this->never())->method('get');
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage(sprintf('"%s" isn\'t a season', $season));
+        $this->expectExceptionMessage(
+            sprintf('"%s" isn\'t a season: give one season slug, such as season-mn-1.', $season)
+        );
 
         (new MythicPlus($adapter))->getRunDetails($season, 27177711);
     }
