@@ -51,6 +51,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `MythicPlus` | `getRuns(string $season = 'current', ?Region $region = null, string $dungeon = 'all', string $affixes = 'all', int $page = 0): array` | `/mythic-plus/runs` |
 | `MythicPlus` | `getRunDetails(string $season, int $id): array` | `/mythic-plus/run-details` |
 | `Raiding` | `getStaticData(Expansion $expansion): array` | `/raiding/static-data` |
+| `Raiding` | `getRaidRankings(string $raid, Difficulty $difficulty, ?Region $region = null, ?string $realm = null, int $limit = 50, int $page = 0): array` | `/raiding/raid-rankings` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -207,6 +208,31 @@ foreach ($data['raids'] as $raid) {
     echo $raid['name'], ': ', count($raid['encounters']), " bosses\n";
 }
 ```
+
+`getRaidRankings()` returns a page of a raid's guild rankings on a difficulty, in `raidRankings`. Each guild has its
+`rank` in these rankings, its `regionRank`, its `guild` (`name`, `faction`, `realm`, `region` and `path`), the bosses
+it killed in `encountersDefeated` (each with its `slug`, `firstDefeated` and `lastDefeated`) and `encountersPulled`.
+`$raid` is a raid's slug from `getStaticData()`, or a tier's such as `tier-mn-1`. `$region` is a `Region`, or null (the
+default) for the whole world, and `$realm` a realm's name or slug to rank only its guilds and those of the realms
+connected to it. `$limit` is how many guilds a page has, from 1 to 200 (50 by default), and `$page` counts from 0. A
+raid that hasn't opened yet, or a page past the end, gives an empty list. A raid that isn't a single name of
+lower-case letters, digits, underscores and hyphens, an empty realm or one given without a region, a limit outside 1
+to 200 and a negative page throw an `InvalidArgumentException`, an unknown realm a `NotFoundException` and an
+unknown raid a `RaiderIOException`.
+
+```php
+use Fusani\RaiderIO\Difficulty;
+
+$rankings = (new ServiceFactory())->createRaidingService()
+    ->getRaidRankings('the-unbinding-of-kithix', Difficulty::Mythic, Region::EU, 'Tarren Mill');
+
+foreach ($rankings['raidRankings'] as $ranking) {
+    echo $ranking['rank'], ': ', $ranking['guild']['name'], "\n";
+}
+```
+
+`Difficulty` has a case for each raid difficulty Raider.IO ranks: `Normal`, `Heroic` and `Mythic`. Raid Finder isn't
+ranked.
 
 `Expansion` has a case for each expansion with Mythic+ seasons and raids on Raider.IO: `Legion`, `BattleForAzeroth`,
 `Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The Mythic+ static data endpoint answers an unknown

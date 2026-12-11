@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Fusani\RaiderIO\Live;
 
+use Fusani\RaiderIO\Difficulty;
+use Fusani\RaiderIO\Exception\NotFoundException;
 use Fusani\RaiderIO\Expansion;
 use Fusani\RaiderIO\Raiding;
 use Fusani\RaiderIO\Region;
@@ -109,5 +111,77 @@ class RaidingTest extends TestCase
         $this->assertIsArray($palace);
         $this->assertIsArray($palace['encounters'] ?? null);
         $this->assertContains('ulgrax-the-devourer', array_column($palace['encounters'], 'slug'));
+    }
+
+    /**
+     * Checks that a finished raid's world rankings come in rank order, the page and limit asked for, each with a guild
+     * and the bosses it killed. Nerub-ar Palace's rankings won't change now The War Within is over.
+     *
+     * @return void
+     */
+    public function testGetRaidRankings(): void
+    {
+        $data = $this->raiding->getRaidRankings('nerubar-palace', Difficulty::Mythic, limit: 10, page: 1);
+
+        $this->assertIsList($data['raidRankings'] ?? null);
+        $this->assertCount(10, $data['raidRankings']);
+        foreach ($data['raidRankings'] as $i => $ranking) {
+            $this->assertIsArray($ranking);
+            $this->assertSame(11 + $i, $ranking['rank'] ?? null);
+            $this->assertIsInt($ranking['regionRank'] ?? null);
+            $this->assertIsArray($ranking['guild'] ?? null);
+            $this->assertIsString($ranking['guild']['name'] ?? null);
+            $this->assertIsArray($ranking['guild']['realm'] ?? null);
+            $this->assertIsArray($ranking['guild']['region'] ?? null);
+            $this->assertIsList($ranking['encountersDefeated'] ?? null);
+            $this->assertNotEmpty($ranking['encountersDefeated']);
+            foreach ($ranking['encountersDefeated'] as $encounter) {
+                $this->assertIsArray($encounter);
+                $this->assertIsString($encounter['slug'] ?? null);
+            }
+        }
+    }
+
+    /**
+     * Checks that a realm's rankings have only guilds from it and the realms connected to it, so the region and realm
+     * get sent the way the api reads them. Tarren Mill is connected to Dentarg, whose guilds are ranked with it.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsForRealm(): void
+    {
+        $data = $this->raiding->getRaidRankings('nerubar-palace', Difficulty::Heroic, Region::EU, 'Tarren Mill');
+
+        $this->assertIsList($data['raidRankings'] ?? null);
+        $this->assertNotEmpty($data['raidRankings']);
+        $connectedRealms = [];
+        $realms = [];
+        foreach ($data['raidRankings'] as $ranking) {
+            $this->assertIsArray($ranking);
+            $this->assertIsArray($ranking['guild'] ?? null);
+            $this->assertIsArray($ranking['guild']['region'] ?? null);
+            $this->assertSame('eu', $ranking['guild']['region']['slug'] ?? null);
+            $this->assertIsArray($ranking['guild']['realm'] ?? null);
+            $this->assertIsInt($ranking['guild']['realm']['connectedRealmId'] ?? null);
+            $this->assertIsString($ranking['guild']['realm']['slug'] ?? null);
+            $connectedRealms[] = $ranking['guild']['realm']['connectedRealmId'];
+            $realms[] = $ranking['guild']['realm']['slug'];
+        }
+
+        $this->assertCount(1, array_unique($connectedRealms));
+        $this->assertContains('tarren-mill', $realms);
+    }
+
+    /**
+     * Checks that an unknown realm throws a NotFoundException, so a change in the api's "Could not find" message gets
+     * caught.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsForUnknownRealm(): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->raiding->getRaidRankings('nerubar-palace', Difficulty::Mythic, Region::EU, 'Not A Realm');
     }
 }
