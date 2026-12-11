@@ -47,6 +47,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `MythicPlus` | `getAffixes(Region $region, Language $language = Language::English): array` | `/mythic-plus/affixes` |
 | `MythicPlus` | `getStaticData(Expansion $expansion): array` | `/mythic-plus/static-data` |
 | `MythicPlus` | `getScoreTiers(string $season = 'current'): array` | `/mythic-plus/score-tiers` |
+| `MythicPlus` | `getRuns(string $season = 'current', ?Region $region = null, string $dungeon = 'all', string $affixes = 'all', int $page = 0): array` | `/mythic-plus/runs` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -132,6 +133,22 @@ foreach ($tiers as $tier) {
         $color = $tier['rgbHex']; // the color Raider.IO shows the score in
         break;
     }
+}
+```
+
+`getRuns()` returns a page of a season's Mythic+ leaderboard: 20 runs in `rankings`, each with its `rank`, `score` and
+`run` (the `dungeon`, `mythic_level`, `clear_time_ms`, `completed_at`, `num_chests`, `weekly_modifiers` and the
+`roster` of characters). All its arguments are optional. `$season` is `current` (the default) or a season slug, as for
+`getScoreTiers()`. `$region` is a `Region`, or null (the default) for the whole world. `$dungeon` is `all` (the
+default) or a dungeon slug from `getStaticData()`, and `$affixes` is `all` (the default) or an affix slug such as
+`fortified`. `$page` counts from 0; without an access key the API stops at page 100. An unknown dungeon or affix throws
+a `RaiderIOException`, and a negative page an `InvalidArgumentException`.
+
+```php
+$runs = (new ServiceFactory())->createMythicPlusService()->getRuns(region: Region::EU, dungeon: 'den-of-nalorakk');
+
+foreach ($runs['rankings'] as $ranking) {
+    echo $ranking['rank'], ': +', $ranking['run']['mythic_level'], ' (', $ranking['score'], ")\n";
 }
 ```
 

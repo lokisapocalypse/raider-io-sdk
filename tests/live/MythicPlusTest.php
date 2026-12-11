@@ -184,4 +184,70 @@ class MythicPlusTest extends TestCase
         $this->assertSame(3725, $warWithin[0]['score'] ?? null);
         $this->assertSame(4375, $midnight[0]['score'] ?? null);
     }
+
+    /**
+     * Checks that a page of the current season's world leaderboard comes back in rank order from rank 1, each run with
+     * a score and a dungeon. The runs change all season, and a new season can have fewer than 20, so only their shape
+     * and order are checked.
+     *
+     * @return void
+     */
+    public function testGetRuns(): void
+    {
+        $runs = $this->mythicPlus->getRuns();
+
+        $this->assertIsList($runs['rankings'] ?? null);
+        $this->assertNotEmpty($runs['rankings']);
+        $this->assertLessThanOrEqual(20, count($runs['rankings']));
+        foreach ($runs['rankings'] as $ranking) {
+            $this->assertIsArray($ranking);
+            $this->assertIsNumeric($ranking['score'] ?? null);
+            $this->assertIsArray($ranking['run'] ?? null);
+            $this->assertIsArray($ranking['run']['dungeon'] ?? null);
+            $this->assertIsString($ranking['run']['dungeon']['slug'] ?? null);
+        }
+
+        $ranks = array_column($runs['rankings'], 'rank');
+        $sorted = $ranks;
+        sort($sorted);
+        $this->assertSame(1, $ranks[0] ?? null);
+        $this->assertSame($sorted, $ranks);
+        $this->assertIsArray($runs['params'] ?? null);
+        $this->assertSame('world', $runs['params']['region'] ?? null);
+    }
+
+    /**
+     * Checks that every parameter is sent, using Midnight's first season, which is over: the runs come back for the
+     * season, region, dungeon and page asked for, and the api echoes the affix.
+     *
+     * @return void
+     */
+    public function testGetRunsWithEveryParameter(): void
+    {
+        $runs = $this->mythicPlus->getRuns('season-mn-1', Region::EU, 'nexuspoint-xenas', 'fortified', 1);
+
+        $this->assertIsList($runs['rankings'] ?? null);
+        $this->assertNotEmpty($runs['rankings']);
+        $this->assertIsArray($runs['rankings'][0]);
+        $this->assertSame(21, $runs['rankings'][0]['rank'] ?? null);
+        foreach ($runs['rankings'] as $ranking) {
+            $this->assertIsArray($ranking);
+            $this->assertIsArray($ranking['run'] ?? null);
+            $this->assertSame('season-mn-1', $ranking['run']['season'] ?? null);
+            $this->assertIsArray($ranking['run']['dungeon'] ?? null);
+            $this->assertSame('nexuspoint-xenas', $ranking['run']['dungeon']['slug'] ?? null);
+        }
+
+        $expected = [
+            'affixes' => 'fortified',
+            'dungeon' => 'nexuspoint-xenas',
+            'page' => 1,
+            'region' => 'eu',
+            'season' => 'season-mn-1',
+        ];
+        $this->assertIsArray($runs['params'] ?? null);
+        $sent = array_intersect_key($runs['params'], $expected);
+        ksort($sent);
+        $this->assertSame($expected, $sent);
+    }
 }

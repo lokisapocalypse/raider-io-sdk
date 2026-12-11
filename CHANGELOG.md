@@ -6,6 +6,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
+- `MythicPlus::getRuns()` returns a page of a season's Mythic+ leaderboard: 20 runs, each with its rank, score, dungeon, keystone level, times, affixes and roster. Its arguments are all optional: `$season` (`current` by default, or a season slug), `$region` (a `Region`, or null for the whole world), `$dungeon` and `$affixes` (`all` by default, or a slug) and `$page` (counting from 0). It throws an `InvalidArgumentException` for `previous`, a season that isn't a single name of lower-case letters, digits, underscores and hyphens, and a negative page.
+
 - `MythicPlus::getScoreTiers()` returns the score tiers Raider.IO colors Mythic+ scores by, highest score first, each with its lowest score and its color. It takes an optional `$season`: `current` (the default) or a season slug such as `season-mn-1`. It throws an `InvalidArgumentException` for `previous`, which the API doesn't take here, and for a season that isn't a single name of lower-case letters, digits, underscores and hyphens. The API answers an unknown slug with a server error.
 
 - `MythicPlus::getStaticData()` returns an expansion's Mythic+ seasons (with their slugs and start and end times in each region, where a running season's end is a far-future placeholder) and dungeons (with their ids, slugs, names and keystone timers). The new `Expansion` enum has a case for each expansion with Mythic+ seasons, Legion to Midnight: the API answers an unknown expansion id with empty lists and no error, so the enum keeps a wrong id from going unnoticed.
