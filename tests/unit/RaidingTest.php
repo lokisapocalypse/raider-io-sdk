@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Fusani\RaiderIO;
 
 use Fusani\RaiderIO\Adapter\Adapter;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Raiding::class)]
+#[UsesClass(Difficulty::class)]
 #[UsesClass(Expansion::class)]
+#[UsesClass(Region::class)]
 class RaidingTest extends TestCase
 {
     /**
@@ -37,6 +41,216 @@ class RaidingTest extends TestCase
         $raiding = new Raiding($this->expectRequest('/raiding/static-data', ['expansion_id' => 6]));
 
         $raiding->getStaticData(Expansion::Legion);
+    }
+
+    /**
+     * Checks that the rankings are requested for the whole world, 50 guilds, first page, with no realm, and that the
+     * response is returned as it is.
+     *
+     * @return void
+     */
+    public function testGetRaidRankings(): void
+    {
+        $response = ['raidRankings' => [['rank' => 1, 'guild' => ['name' => 'Liquid']]]];
+
+        $raiding = new Raiding($this->expectRequest(
+            '/raiding/raid-rankings',
+            [
+                'raid' => 'the-unbinding-of-kithix',
+                'difficulty' => 'mythic',
+                'region' => 'world',
+                'limit' => 50,
+                'page' => 0,
+            ],
+            $response
+        ));
+
+        $this->assertSame($response, $raiding->getRaidRankings('the-unbinding-of-kithix', Difficulty::Mythic));
+    }
+
+    /**
+     * Checks that the difficulty, region, realm, limit and page the caller asks for are all sent.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsWithEveryArgument(): void
+    {
+        $raiding = new Raiding($this->expectRequest('/raiding/raid-rankings', [
+            'raid' => 'tier-mn-1',
+            'difficulty' => 'heroic',
+            'region' => 'eu',
+            'realm' => 'Tarren Mill',
+            'limit' => 200,
+            'page' => 3,
+        ]));
+
+        $raiding->getRaidRankings('tier-mn-1', Difficulty::Heroic, Region::EU, 'Tarren Mill', 200, 3);
+    }
+
+    /**
+     * Checks that a region with no realm sends no realm, so the whole region is ranked.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsForRegion(): void
+    {
+        $raiding = new Raiding($this->expectRequest('/raiding/raid-rankings', [
+            'raid' => 'nerubar-palace',
+            'difficulty' => 'normal',
+            'region' => 'us',
+            'limit' => 1,
+            'page' => 0,
+        ]));
+
+        $raiding->getRaidRankings('nerubar-palace', Difficulty::Normal, Region::US, limit: 1);
+    }
+
+    /**
+     * Checks that spaces around the realm are left out of the request, so a realm read from input still matches.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsTrimsRealm(): void
+    {
+        $raiding = new Raiding($this->expectRequest('/raiding/raid-rankings', [
+            'raid' => 'nerubar-palace',
+            'difficulty' => 'mythic',
+            'region' => 'eu',
+            'realm' => 'Tarren Mill',
+            'limit' => 50,
+            'page' => 0,
+        ]));
+
+        $raiding->getRaidRankings('nerubar-palace', Difficulty::Mythic, Region::EU, " Tarren Mill\n");
+    }
+
+    /**
+     * Checks that a raid that isn't a single slug is rejected without a request.
+     *
+     * @param string $raid the raid to reject
+     * @return void
+     */
+    #[DataProvider('invalidRaidProvider')]
+    public function testGetRaidRankingsRejectsInvalidRaid(string $raid): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('isn\'t a raid');
+
+        $this->noRequest()->getRaidRankings($raid, Difficulty::Mythic);
+    }
+
+    /**
+     * Lists raids getRaidRankings() should reject: empty, upper case, with spaces, with a comma or a colon, and with a
+     * newline after a valid slug.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function invalidRaidProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'upper case' => ['Nerubar-Palace'],
+            'name' => ['Nerub-ar Palace'],
+            'comma' => ['nerubar-palace,tier-mn-1'],
+            'colon' => ['nerubar-palace:tier-mn-1'],
+            'trailing newline' => ["nerubar-palace\n"],
+        ];
+    }
+
+    /**
+     * Checks that an empty or blank realm is rejected without a request, rather than sent as no realm.
+     *
+     * @param string $realm the realm to reject
+     * @return void
+     */
+    #[DataProvider('emptyRealmProvider')]
+    public function testGetRaidRankingsRejectsEmptyRealm(string $realm): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The realm can\'t be empty');
+
+        $this->noRequest()->getRaidRankings('nerubar-palace', Difficulty::Mythic, Region::US, $realm);
+    }
+
+    /**
+     * Lists realms getRaidRankings() should reject as empty.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function emptyRealmProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'blank' => ['  '],
+        ];
+    }
+
+    /**
+     * Checks that a realm without a region is rejected without a request, since the api only finds a realm in one.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsRejectsRealmWithoutRegion(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The realm "Illidan" needs a region');
+
+        $this->noRequest()->getRaidRankings('nerubar-palace', Difficulty::Mythic, realm: 'Illidan');
+    }
+
+    /**
+     * Checks that a limit outside 1 to 200 is rejected without a request, since the api answers it with a 400.
+     *
+     * @param int $limit the limit to reject
+     * @return void
+     */
+    #[DataProvider('invalidLimitProvider')]
+    public function testGetRaidRankingsRejectsInvalidLimit(int $limit): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('The limit has to be from 1 to 200, not %d.', $limit));
+
+        $this->noRequest()->getRaidRankings('nerubar-palace', Difficulty::Mythic, limit: $limit);
+    }
+
+    /**
+     * Lists limits getRaidRankings() should reject.
+     *
+     * @return array<string, array{int}>
+     */
+    public static function invalidLimitProvider(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-1],
+            'over the most' => [201],
+        ];
+    }
+
+    /**
+     * Checks that a negative page is rejected without a request, since the api answers it with a 400.
+     *
+     * @return void
+     */
+    public function testGetRaidRankingsRejectsNegativePage(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('pages count from 0, not -1');
+
+        $this->noRequest()->getRaidRankings('nerubar-palace', Difficulty::Mythic, page: -1);
+    }
+
+    /**
+     * Builds the service with an adapter that fails the test if it's called, for arguments rejected before a request.
+     *
+     * @return Raiding the service
+     */
+    private function noRequest(): Raiding
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        return new Raiding($adapter);
     }
 
     /**
