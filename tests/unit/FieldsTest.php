@@ -94,6 +94,7 @@ class FieldsTest extends TestCase
     public function testCheckNoRepeatsRejectsRepeatedName(array $fields): void
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('field is asked for more than once: give it once, with all its options');
 
         Fields::checkNoRepeats($fields);
     }

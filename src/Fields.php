@@ -54,8 +54,8 @@ final class Fields
             $name = self::name($field);
             if (isset($seen[$name])) {
                 throw new InvalidArgumentException(sprintf(
-                    'The "%s" field is asked for more than once: give it once, with its options joined with colons '
-                        . '(mythic_plus_scores_by_season:current:previous).',
+                    'The "%s" field is asked for more than once: give it once, with all its options after its name, '
+                        . 'joined with colons.',
                     $name
                 ));
             }
