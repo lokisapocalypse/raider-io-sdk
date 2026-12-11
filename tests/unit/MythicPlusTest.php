@@ -115,8 +115,8 @@ class MythicPlusTest extends TestCase
     }
 
     /**
-     * Lists seasons getScoreTiers() and getRuns() should reject: empty, several joined with colons, and ones with other
-     * characters or capitals.
+     * Lists seasons getScoreTiers(), getRuns() and getRunDetails() should reject: empty, several joined with colons,
+     * and ones with other characters or capitals.
      *
      * @return array<string, array{string}>
      */
@@ -239,6 +239,106 @@ class MythicPlusTest extends TestCase
         $this->expectExceptionMessage('pages count from 0, not -1');
 
         (new MythicPlus($adapter))->getRuns(page: -1);
+    }
+
+    /**
+     * Checks that a run is requested with its season and id, and that the response is returned as it is.
+     *
+     * @return void
+     */
+    public function testGetRunDetails(): void
+    {
+        $response = ['season' => 'season-mn-2', 'keystone_run_id' => 27177711, 'mythic_level' => 22, 'roster' => []];
+
+        $mythicPlus = new MythicPlus(
+            $this->expectRequest('/mythic-plus/run-details', ['season' => 'season-mn-2', 'id' => 27177711], $response)
+        );
+
+        $this->assertSame($response, $mythicPlus->getRunDetails('season-mn-2', 27177711));
+    }
+
+    /**
+     * Checks that seasons that aren't a single lower-case slug are rejected without a request, since the api answers
+     * them with a 400 or a 500, and that the message doesn't suggest `current`, which getRunDetails() doesn't take.
+     *
+     * @param string $season the season to reject
+     * @return void
+     */
+    #[DataProvider('invalidSeasonProvider')]
+    public function testGetRunDetailsRejectsInvalidSeason(string $season): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(
+            sprintf('"%s" isn\'t a season: give one season slug, such as season-mn-1.', $season)
+        );
+
+        (new MythicPlus($adapter))->getRunDetails($season, 27177711);
+    }
+
+    /**
+     * Checks that `current` and `previous` are rejected without a request, naming getRunDetails(), since the api
+     * answers both with a 500 and run ids are only unique within a season.
+     *
+     * @param string $season the season to reject
+     * @return void
+     */
+    #[DataProvider('relativeSeasonProvider')]
+    public function testGetRunDetailsRejectsRelativeSeason(string $season): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('getRunDetails() doesn\'t take "%s"', $season));
+
+        (new MythicPlus($adapter))->getRunDetails($season, 27177711);
+    }
+
+    /**
+     * Lists the relative seasons getRunDetails() should reject.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function relativeSeasonProvider(): array
+    {
+        return [
+            'current' => ['current'],
+            'previous' => ['previous'],
+        ];
+    }
+
+    /**
+     * Checks that an id below 1 is rejected without a request, since no run has one.
+     *
+     * @param int $id the id to reject
+     * @return void
+     */
+    #[DataProvider('invalidRunIdProvider')]
+    public function testGetRunDetailsRejectsInvalidId(int $id): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('there\'s no run %d', $id));
+
+        (new MythicPlus($adapter))->getRunDetails('season-mn-2', $id);
+    }
+
+    /**
+     * Lists ids getRunDetails() should reject.
+     *
+     * @return array<string, array{int}>
+     */
+    public static function invalidRunIdProvider(): array
+    {
+        return [
+            'zero' => [0],
+            'negative' => [-5],
+        ];
     }
 
     /**

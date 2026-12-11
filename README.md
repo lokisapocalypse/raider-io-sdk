@@ -48,6 +48,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `MythicPlus` | `getStaticData(Expansion $expansion): array` | `/mythic-plus/static-data` |
 | `MythicPlus` | `getScoreTiers(string $season = 'current'): array` | `/mythic-plus/score-tiers` |
 | `MythicPlus` | `getRuns(string $season = 'current', ?Region $region = null, string $dungeon = 'all', string $affixes = 'all', int $page = 0): array` | `/mythic-plus/runs` |
+| `MythicPlus` | `getRunDetails(string $season, int $id): array` | `/mythic-plus/run-details` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -152,6 +153,23 @@ foreach ($runs['rankings'] as $ranking) {
 }
 ```
 
+`getRunDetails()` returns one run in full: the same fields as a run from `getRuns()`, plus its `score`, `videos`,
+`logged_details` and a `roster` with each character's gear and talents. It takes the run's season slug and its id, which
+`getRuns()` gives in `run.season` and `run.keystone_run_id`. Both are required: run ids are numbered within a season,
+so the same id in another season is a different run. `current`, `previous`, a season that isn't a single name of
+lower-case letters, digits, underscores and hyphens and an id below 1 throw an `InvalidArgumentException`, and a run
+that doesn't exist a `NotFoundException`.
+
+```php
+$mythicPlus = (new ServiceFactory())->createMythicPlusService();
+$listed = $mythicPlus->getRuns()['rankings'][0]['run'];
+
+$run = $mythicPlus->getRunDetails($listed['season'], $listed['keystone_run_id']);
+foreach ($run['roster'] as $member) {
+    echo $member['character']['name'], "\n";
+}
+```
+
 `Expansion` has a case for each expansion with Mythic+ seasons on Raider.IO: `Legion`, `BattleForAzeroth`,
 `Shadowlands`, `Dragonflight`, `TheWarWithin` and `Midnight`. The API answers an unknown expansion with empty lists and
 no error, so the enum keeps a wrong id from going unnoticed. Earlier expansions are left out: Warlords of Draenor
@@ -208,7 +226,7 @@ Every failed request throws a `Fusani\RaiderIO\Exception\RaiderIOException`. Its
 no response came back (a connection failure or timeout), and its message includes the API's own error message when
 there is one. Two subclasses cover the errors you'd usually handle on their own:
 
-- `NotFoundException` when the character or realm doesn't exist;
+- `NotFoundException` when the character, realm or Mythic+ run doesn't exist;
 - `RateLimitException` when Raider.IO responds with 429 Too Many Requests.
 
 ```php

@@ -6,6 +6,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
+- `MythicPlus::getRunDetails()` returns one Mythic+ run in full, with its dungeon, keystone level, times, score, affixes and roster with each character's gear and talents. It takes the run's `$season` slug and `$id`, both required, which `getRuns()` gives in `run.season` and `run.keystone_run_id`: run ids are numbered within a season. It throws an `InvalidArgumentException` for `current` and `previous`, which the API doesn't take here, a season that isn't a single name of lower-case letters, digits, underscores and hyphens, and an id below 1, and a `NotFoundException` for a run that doesn't exist.
+
 - `MythicPlus::getRuns()` returns a page of a season's Mythic+ leaderboard: 20 runs, each with its rank, score, dungeon, keystone level, times, affixes and roster. Its arguments are all optional: `$season` (`current` by default, or a season slug), `$region` (a `Region`, or null for the whole world), `$dungeon` and `$affixes` (`all` by default, or a slug) and `$page` (counting from 0). It throws an `InvalidArgumentException` for `previous`, a season that isn't a single name of lower-case letters, digits, underscores and hyphens, and a negative page.
 
 - `MythicPlus::getScoreTiers()` returns the score tiers Raider.IO colors Mythic+ scores by, highest score first, each with its lowest score and its color. It takes an optional `$season`: `current` (the default) or a season slug such as `season-mn-1`. It throws an `InvalidArgumentException` for `previous`, which the API doesn't take here, and for a season that isn't a single name of lower-case letters, digits, underscores and hyphens. The API answers an unknown slug with a server error.
