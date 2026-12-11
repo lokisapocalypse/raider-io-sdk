@@ -142,4 +142,46 @@ class MythicPlusTest extends TestCase
         $this->assertContains('season-tww-1', array_column($data['seasons'], 'slug'));
         $this->assertContains('arakara-city-of-echoes', array_column($data['dungeons'], 'slug'));
     }
+
+    /**
+     * Checks that the current season's score tiers come back highest score first, each with a score and a hex color.
+     * The tiers move during a season, so only their shape and order are checked.
+     *
+     * @return void
+     */
+    public function testGetScoreTiers(): void
+    {
+        $tiers = $this->mythicPlus->getScoreTiers();
+
+        $this->assertIsList($tiers);
+        $this->assertNotEmpty($tiers);
+        foreach ($tiers as $tier) {
+            $this->assertIsArray($tier);
+            $this->assertIsInt($tier['score'] ?? null);
+            $this->assertIsString($tier['rgbHex'] ?? null);
+            $this->assertMatchesRegularExpression('/\A#[0-9a-f]{6}\z/i', $tier['rgbHex']);
+        }
+
+        $scores = array_column($tiers, 'score');
+        $sorted = $scores;
+        rsort($sorted);
+        $this->assertSame($sorted, $scores);
+    }
+
+    /**
+     * Checks that the season is sent, by comparing the tiers of two seasons that are over, whose top scores won't
+     * change: The War Within's first season and Midnight's first, which ended in August 2026.
+     *
+     * @return void
+     */
+    public function testGetScoreTiersWithSeason(): void
+    {
+        $warWithin = $this->mythicPlus->getScoreTiers('season-tww-1');
+        $midnight = $this->mythicPlus->getScoreTiers('season-mn-1');
+
+        $this->assertIsArray($warWithin[0] ?? null);
+        $this->assertIsArray($midnight[0] ?? null);
+        $this->assertSame(3725, $warWithin[0]['score'] ?? null);
+        $this->assertSame(4375, $midnight[0]['score'] ?? null);
+    }
 }

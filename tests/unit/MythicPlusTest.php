@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Fusani\RaiderIO;
 
 use Fusani\RaiderIO\Adapter\Adapter;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
@@ -60,6 +62,92 @@ class MythicPlusTest extends TestCase
         );
 
         $this->assertSame($response, $mythicPlus->getStaticData(Expansion::Midnight));
+    }
+
+    /**
+     * Checks that the score tiers are requested for the current season by default, and that the response is returned
+     * as it is.
+     *
+     * @return void
+     */
+    public function testGetScoreTiers(): void
+    {
+        $response = [['score' => 4350, 'rgbHex' => '#ff8000'], ['score' => 200, 'rgbHex' => '#ffffff']];
+
+        $mythicPlus = new MythicPlus(
+            $this->expectRequest('/mythic-plus/score-tiers', ['season' => 'current'], $response)
+        );
+
+        $this->assertSame($response, $mythicPlus->getScoreTiers());
+    }
+
+    /**
+     * Checks that the score tiers are requested for the season the caller asks for.
+     *
+     * @return void
+     */
+    public function testGetScoreTiersWithSeason(): void
+    {
+        $mythicPlus = new MythicPlus(
+            $this->expectRequest('/mythic-plus/score-tiers', ['season' => 'season-mn-1'])
+        );
+
+        $mythicPlus->getScoreTiers('season-mn-1');
+    }
+
+    /**
+     * Checks that a season that isn't a single plain name is rejected without a request, since the api answers it
+     * with a 400 or a 500.
+     *
+     * @param string $season the season to reject
+     * @return void
+     */
+    #[DataProvider('invalidSeasonProvider')]
+    public function testGetScoreTiersRejectsInvalidSeason(string $season): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('"%s" isn\'t a season', $season));
+
+        (new MythicPlus($adapter))->getScoreTiers($season);
+    }
+
+    /**
+     * Lists seasons getScoreTiers() should reject: empty, several joined with colons, and ones with other characters or
+     * capitals.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function invalidSeasonProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'colon list' => ['season-mn-1:current'],
+            'trailing colon' => ['current:'],
+            'space' => ['season mn 1'],
+            'query string' => ['current&region=eu'],
+            'trailing newline' => ["current\n"],
+            'upper case' => ['Season-MN-1'],
+        ];
+    }
+
+    /**
+     * Checks that `previous` is rejected without a request, since the api answers it with a 500, unlike the profile
+     * endpoint getMythicPlusScores() uses.
+     *
+     * @return void
+     */
+    public function testGetScoreTiersRejectsPrevious(): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('doesn\'t take "previous"');
+
+        (new MythicPlus($adapter))->getScoreTiers('previous');
     }
 
     /**
