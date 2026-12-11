@@ -115,8 +115,8 @@ class MythicPlusTest extends TestCase
     }
 
     /**
-     * Lists seasons getScoreTiers() should reject: empty, several joined with colons, and ones with other characters or
-     * capitals.
+     * Lists seasons getScoreTiers() and getRuns() should reject: empty, several joined with colons, and ones with other
+     * characters or capitals.
      *
      * @return array<string, array{string}>
      */
@@ -145,9 +145,100 @@ class MythicPlusTest extends TestCase
         $adapter->expects($this->never())->method('get');
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('doesn\'t take "previous"');
+        $this->expectExceptionMessage('getScoreTiers() doesn\'t take "previous"');
 
         (new MythicPlus($adapter))->getScoreTiers('previous');
+    }
+
+    /**
+     * Checks that the runs are requested for the whole world, all dungeons and all affixes, first page, with the season
+     * left out for the current one, and that the response is returned as it is.
+     *
+     * @return void
+     */
+    public function testGetRuns(): void
+    {
+        $response = ['rankings' => [['rank' => 1, 'score' => 561.3]], 'leaderboard_url' => 'https://raiderio.com/'];
+
+        $mythicPlus = new MythicPlus($this->expectRequest(
+            '/mythic-plus/runs',
+            ['region' => 'world', 'dungeon' => 'all', 'affixes' => 'all', 'page' => 0],
+            $response
+        ));
+
+        $this->assertSame($response, $mythicPlus->getRuns());
+    }
+
+    /**
+     * Checks that the season, region, dungeon, affixes and page the caller asks for are all sent.
+     *
+     * @return void
+     */
+    public function testGetRunsWithEveryParameter(): void
+    {
+        $mythicPlus = new MythicPlus($this->expectRequest(
+            '/mythic-plus/runs',
+            [
+                'season' => 'season-mn-1',
+                'region' => 'eu',
+                'dungeon' => 'den-of-nalorakk',
+                'affixes' => 'fortified',
+                'page' => 3,
+            ]
+        ));
+
+        $mythicPlus->getRuns('season-mn-1', Region::EU, 'den-of-nalorakk', 'fortified', 3);
+    }
+
+    /**
+     * Checks that a season that isn't a single plain name is rejected without a request, since the api answers it
+     * with a 400 or a 500.
+     *
+     * @param string $season the season to reject
+     * @return void
+     */
+    #[DataProvider('invalidSeasonProvider')]
+    public function testGetRunsRejectsInvalidSeason(string $season): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf('"%s" isn\'t a season', $season));
+
+        (new MythicPlus($adapter))->getRuns($season);
+    }
+
+    /**
+     * Checks that `previous` is rejected without a request, naming getRuns(), since the api answers it with a 500.
+     *
+     * @return void
+     */
+    public function testGetRunsRejectsPrevious(): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('getRuns() doesn\'t take "previous"');
+
+        (new MythicPlus($adapter))->getRuns('previous');
+    }
+
+    /**
+     * Checks that a negative page is rejected without a request, since the api answers it with a 400.
+     *
+     * @return void
+     */
+    public function testGetRunsRejectsNegativePage(): void
+    {
+        $adapter = $this->createMock(Adapter::class);
+        $adapter->expects($this->never())->method('get');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('pages count from 0, not -1');
+
+        (new MythicPlus($adapter))->getRuns(page: -1);
     }
 
     /**

@@ -84,10 +84,78 @@ class MythicPlus
      */
     public function getScoreTiers(string $season = 'current'): array
     {
+        $this->checkSeason($season, 'getScoreTiers');
+
+        return $this->adapter->get('/mythic-plus/score-tiers', ['season' => $season]);
+    }
+
+    /**
+     * Gets a page of a season's Mythic+ leaderboard: the top runs in the world or a region, for all dungeons or one.
+     *
+     * The response has `rankings`, a list of 20 runs, each with its `rank`, `score` and `run`: the run's `season`,
+     * `dungeon`, `mythic_level`, `clear_time_ms`, `keystone_time_ms`, `completed_at`, `num_chests`,
+     * `weekly_modifiers` and `roster`. It also has `leaderboard_url`, the leaderboard's page on Raider.IO, and
+     * `params`, the parameters the api used.
+     *
+     * @param string $season the season whose runs we need: `current` or a season slug such as `season-mn-1`. The api
+     *     answers an unknown slug with a server error.
+     * @param Region|null $region the region whose runs we need, or null for the whole world
+     * @param string $dungeon `all` or a dungeon slug such as `den-of-nalorakk`, from getStaticData()
+     * @param string $affixes `all` or an affix slug such as `fortified`, to rank runs with that affix only
+     * @param int $page the page of 20 runs, counting from 0. Without an access key the api stops at page 100.
+     * @return array<mixed> the page of runs
+     * @throws InvalidArgumentException if the season is `previous`, which the api doesn't take, or isn't a single name
+     *     made only of lower-case letters, digits, underscores and hyphens, or if the page is negative
+     * @throws RaiderIOException if the request fails or the api responds with an error, such as for an unknown dungeon
+     *     or affix
+     */
+    public function getRuns(
+        string $season = 'current',
+        ?Region $region = null,
+        string $dungeon = 'all',
+        string $affixes = 'all',
+        int $page = 0
+    ): array {
+        $this->checkSeason($season, 'getRuns');
+
+        if ($page < 0) {
+            throw new InvalidArgumentException(sprintf(
+                'The page can\'t be negative: pages count from 0, not %d.',
+                $page
+            ));
+        }
+
+        $params = [
+            'region' => $region === null ? 'world' : $region->value,
+            'dungeon' => $dungeon,
+            'affixes' => $affixes,
+            'page' => $page,
+        ];
+
+        // the runs endpoint answers `current` with a server error, so the current season is asked for by leaving it out
+        if ($season !== 'current') {
+            $params = ['season' => $season, ...$params];
+        }
+
+        return $this->adapter->get('/mythic-plus/runs', $params);
+    }
+
+    /**
+     * Checks that a season is one the Mythic+ endpoints take: `current` or a single season slug.
+     *
+     * @param string $season the season to check
+     * @param string $method the method it was given to, for the exception's message
+     * @return void
+     * @throws InvalidArgumentException if the season is `previous`, which these endpoints don't take, or isn't a single
+     *     name made only of lower-case letters, digits, underscores and hyphens, since slugs are lower case
+     */
+    private function checkSeason(string $season, string $method): void
+    {
         if ($season === 'previous') {
-            throw new InvalidArgumentException(
-                'getScoreTiers() doesn\'t take "previous": give the previous season\'s slug, such as season-mn-1.'
-            );
+            throw new InvalidArgumentException(sprintf(
+                '%s() doesn\'t take "previous": give the previous season\'s slug, such as season-mn-1.',
+                $method
+            ));
         }
 
         if (preg_match('/\A[a-z0-9_-]+\z/', $season) !== 1) {
@@ -96,7 +164,5 @@ class MythicPlus
                 $season
             ));
         }
-
-        return $this->adapter->get('/mythic-plus/score-tiers', ['season' => $season]);
     }
 }
