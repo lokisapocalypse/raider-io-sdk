@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Fusani\RaiderIO;
 
 use Fusani\RaiderIO\Adapter\Adapter;
+use Fusani\RaiderIO\Exception\NotFoundException;
 use Fusani\RaiderIO\Exception\RaiderIOException;
 use InvalidArgumentException;
 
@@ -138,6 +139,40 @@ class MythicPlus
         }
 
         return $this->adapter->get('/mythic-plus/runs', $params);
+    }
+
+    /**
+     * Gets one Mythic+ run in full, such as a run from getRuns().
+     *
+     * The response is the run: its `season`, `status`, `dungeon`, `keystone_run_id`, `mythic_level`, `clear_time_ms`,
+     * `keystone_time_ms`, `completed_at`, `num_chests`, `time_remaining_ms`, `weekly_modifiers`, `score`, `videos`,
+     * `logged_details` and `roster`, each member with their character, gear and talents.
+     *
+     * @param string $season the run's season slug, such as `season-mn-2`, which getRuns() gives in `run.season`. Run
+     *     ids are numbered within a season, so the same id in another season is a different run. The api answers an
+     *     unknown slug with a server error.
+     * @param int $id the run's id, which getRuns() gives in `run.keystone_run_id`
+     * @return array<mixed> the run
+     * @throws InvalidArgumentException if the season is `current` or `previous`, which the api doesn't take here, or
+     *     isn't a single name made only of lower-case letters, digits, underscores and hyphens, or if the id is below 1
+     * @throws NotFoundException if the api can't find the run in that season
+     * @throws RaiderIOException if the request fails or the api responds with an error
+     */
+    public function getRunDetails(string $season, int $id): array
+    {
+        if ($season === 'current') {
+            throw new InvalidArgumentException(
+                'getRunDetails() doesn\'t take "current": give the run\'s season slug, such as season-mn-2.'
+            );
+        }
+
+        $this->checkSeason($season, 'getRunDetails');
+
+        if ($id < 1) {
+            throw new InvalidArgumentException(sprintf('Run ids start at 1, so there\'s no run %d.', $id));
+        }
+
+        return $this->adapter->get('/mythic-plus/run-details', ['season' => $season, 'id' => $id]);
     }
 
     /**

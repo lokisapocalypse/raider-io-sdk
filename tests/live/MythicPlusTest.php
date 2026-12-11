@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Fusani\RaiderIO\Live;
 
+use Fusani\RaiderIO\Exception\NotFoundException;
 use Fusani\RaiderIO\Expansion;
 use Fusani\RaiderIO\Language;
 use Fusani\RaiderIO\MythicPlus;
@@ -249,5 +250,58 @@ class MythicPlusTest extends TestCase
         $sent = array_intersect_key($runs['params'], $expected);
         ksort($sent);
         $this->assertSame($expected, $sent);
+    }
+
+    /**
+     * Checks that a run from the current season's leaderboard comes back in full, as the same run with its roster. The
+     * leaderboard changes all season, so the run is taken from getRuns() rather than fixed.
+     *
+     * @return void
+     */
+    public function testGetRunDetails(): void
+    {
+        $runs = $this->mythicPlus->getRuns();
+        $this->assertIsList($runs['rankings'] ?? null);
+        $this->assertIsArray($runs['rankings'][0] ?? null);
+        $this->assertIsArray($runs['rankings'][0]['run'] ?? null);
+        $listed = $runs['rankings'][0]['run'];
+        $this->assertIsString($listed['season'] ?? null);
+        $this->assertIsInt($listed['keystone_run_id'] ?? null);
+
+        $run = $this->mythicPlus->getRunDetails($listed['season'], $listed['keystone_run_id']);
+
+        $this->assertSame($listed['season'], $run['season'] ?? null);
+        $this->assertSame($listed['keystone_run_id'], $run['keystone_run_id'] ?? null);
+        $this->assertSame($listed['mythic_level'] ?? null, $run['mythic_level'] ?? null);
+        $this->assertIsList($run['roster'] ?? null);
+        $this->assertNotEmpty($run['roster']);
+    }
+
+    /**
+     * Checks that the season is sent, using a run from Midnight's first season, which is over: the same id in another
+     * season is a different run, so the dungeon only matches if the season reached the api.
+     *
+     * @return void
+     */
+    public function testGetRunDetailsWithSeason(): void
+    {
+        $run = $this->mythicPlus->getRunDetails('season-mn-1', 27177711);
+
+        $this->assertSame('season-mn-1', $run['season'] ?? null);
+        $this->assertSame(27177711, $run['keystone_run_id'] ?? null);
+        $this->assertIsArray($run['dungeon'] ?? null);
+        $this->assertSame('algethar-academy', $run['dungeon']['slug'] ?? null);
+    }
+
+    /**
+     * Checks that a run id that doesn't exist throws a NotFoundException.
+     *
+     * @return void
+     */
+    public function testGetRunDetailsNotFound(): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->mythicPlus->getRunDetails('season-mn-1', 999999999);
     }
 }
