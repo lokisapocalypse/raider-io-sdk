@@ -76,6 +76,17 @@ class ServiceFactory
     }
 
     /**
+     * Creates the guild service, with a Guzzle adapter for the api.
+     *
+     * @return Guild the guild service
+     * @throws InvalidArgumentException if a timeout is negative
+     */
+    public function createGuildService(): Guild
+    {
+        return new Guild($this->createAdapter());
+    }
+
+    /**
      * Creates the Mythic+ service, with a Guzzle adapter for the api.
      *
      * @return MythicPlus the Mythic+ service

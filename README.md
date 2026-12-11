@@ -44,6 +44,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 |-------------|-----------------------------------------------------------------|-----------------------|
 | `Character` | `getProfile(string $character, string $realm, Region $region, array $fields = []): array` | `/characters/profile` |
 | `Character` | `getMythicPlusScores(string $character, string $realm, Region $region, string $season = 'current', array $fields = Character::DEFAULT_FIELDS): array` | `/characters/profile` |
+| `Guild` | `getProfile(string $guild, string $realm, Region $region, array $fields = []): array` | `/guilds/profile` |
 | `MythicPlus` | `getAffixes(Region $region, Language $language = Language::English): array` | `/mythic-plus/affixes` |
 | `MythicPlus` | `getStaticData(Expansion $expansion): array` | `/mythic-plus/static-data` |
 | `MythicPlus` | `getScoreTiers(string $season = 'current'): array` | `/mythic-plus/score-tiers` |
@@ -84,6 +85,22 @@ $profile = $characters->getMythicPlusScores('Naowh', 'Tarren Mill', Region::EU, 
     ...Character::DEFAULT_FIELDS,
     'mythic_plus_recent_runs',
 ]);
+```
+
+`Guild::getProfile()` returns a guild's profile: its `name`, `faction`, `region`, `realm` and `profile_url`, plus the
+[profile fields](https://raider.io/api) in `$fields`, each under its own key. `raid_progression` gives each raid's
+`summary` (such as `8/8 M`) and bosses killed by difficulty, `raid_rankings` its world, region and realm rank by
+difficulty, and `members` a list with each member's guild `rank` and `character`. Options follow the field name after
+colons, such as `raid_progression:current-tier`. The fields are checked as `Character::getProfile()` checks them, and an
+unknown guild or realm throws a `NotFoundException`.
+
+```php
+$guild = (new ServiceFactory())->createGuildService()->getProfile('Echo', 'Tarren Mill', Region::EU, [
+    'raid_progression:current-tier',
+    'members',
+]);
+
+echo count($guild['members']); // the guild's roster size
 ```
 
 `getAffixes()` returns the week's Mythic+ affixes in a region: their combined `title`, a `leaderboard_url` for the

@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(Character::class)]
+#[UsesClass(Fields::class)]
 #[UsesClass(Region::class)]
 class CharacterTest extends TestCase
 {
