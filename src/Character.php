@@ -58,8 +58,8 @@ class Character
      */
     public function getProfile(string $character, string $realm, Region $region, array $fields = []): array
     {
-        $this->checkFields($fields);
-        $this->checkNoRepeatedFields($fields);
+        Fields::check($fields);
+        Fields::checkNoRepeats($fields);
 
         $params = [
             'region' => $region->value,
@@ -107,7 +107,7 @@ class Character
     ): array {
         $this->checkSeason($season);
         // checked here as well as in getProfile(), so checkNoScoresField() only sees strings
-        $this->checkFields($fields);
+        Fields::check($fields);
         $this->checkNoScoresField($fields);
 
         return $this->getProfile($character, $realm, $region, [self::SCORES_FIELD . ':' . $season, ...$fields]);
@@ -123,7 +123,7 @@ class Character
      */
     private function checkSeason(string $season): void
     {
-        if (!$this->hasPlainNames($season)) {
+        if (!Fields::hasPlainNames($season)) {
             throw new InvalidArgumentException(sprintf(
                 '"%s" isn\'t a season: give one or more names joined with colons, using only letters, digits, '
                     . 'underscores and hyphens.',
@@ -133,84 +133,21 @@ class Character
     }
 
     /**
-     * Checks that each field is a field name and its options joined with colons, made only of letters, digits,
-     * underscores and hyphens, so it can't be read as an empty field or split into other fields.
-     *
-     * @param array<mixed> $fields the fields the caller asked for
-     * @return void
-     * @throws InvalidArgumentException if a field isn't a string, or has an empty name or any other character
-     */
-    private function checkFields(array $fields): void
-    {
-        foreach ($fields as $field) {
-            if (!is_string($field)) {
-                throw new InvalidArgumentException(sprintf('Fields must be strings, not %s.', get_debug_type($field)));
-            }
-
-            if (!$this->hasPlainNames($field)) {
-                throw new InvalidArgumentException(sprintf(
-                    '"%s" isn\'t a field: give each field as its own string, using only letters, digits, '
-                        . 'underscores, hyphens and colons.',
-                    $field
-                ));
-            }
-        }
-    }
-
-    /**
-     * Checks that no two fields have the same name: the api keeps only the last of them, so the others' options would
-     * be lost without an error.
-     *
-     * @param list<string> $fields the fields the caller asked for, already checked by checkFields()
-     * @return void
-     * @throws InvalidArgumentException if two fields have the same name
-     */
-    private function checkNoRepeatedFields(array $fields): void
-    {
-        $seen = [];
-        foreach ($fields as $field) {
-            $name = strtolower(explode(':', $field)[0]);
-            if (isset($seen[$name])) {
-                throw new InvalidArgumentException(sprintf(
-                    'The "%s" field is asked for more than once: give it once, with its options joined with colons '
-                        . '(mythic_plus_scores_by_season:current:previous).',
-                    $name
-                ));
-            }
-
-            $seen[$name] = true;
-        }
-    }
-
-    /**
      * Checks that none of getMythicPlusScores()'s other fields asks for the scores, which would replace the season's.
      *
-     * @param list<string> $fields the fields the caller asked for, already checked by checkFields()
+     * @param list<string> $fields the fields the caller asked for, already checked by Fields::check()
      * @return void
      * @throws InvalidArgumentException if a field asks for the scores
      */
     private function checkNoScoresField(array $fields): void
     {
         foreach ($fields as $field) {
-            $name = strtolower(explode(':', $field)[0]);
-            if ($name === self::SCORES_FIELD) {
+            if (Fields::name($field) === self::SCORES_FIELD) {
                 throw new InvalidArgumentException(sprintf(
                     'Ask for the scores with $season, not with the "%s" field.',
                     $field
                 ));
             }
         }
-    }
-
-    /**
-     * Tells whether a string is one or more names joined with colons, each name non-empty and made only of letters,
-     * digits, underscores and hyphens, so it goes in the fields parameter as it is.
-     *
-     * @param string $value the season or field to check
-     * @return bool whether it's safe to send
-     */
-    private function hasPlainNames(string $value): bool
-    {
-        return preg_match('/\A[A-Za-z0-9_-]+(?::[A-Za-z0-9_-]+)*\z/', $value) === 1;
     }
 }
