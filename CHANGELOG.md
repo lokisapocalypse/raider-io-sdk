@@ -6,6 +6,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
+- `Raiding::getStaticData()` returns an expansion's raids, each with its slug, name, start and end time in each region and its bosses' ids, slugs and names. It takes an `Expansion`, as `MythicPlus::getStaticData()` does. Build the service with `ServiceFactory::createRaidingService()`.
+
 - `Guild::getProfile()` returns a guild's profile with any [profile fields](https://raider.io/api), such as `raid_progression`, `raid_rankings` or `members`, given as a list in `$fields`, or only the basic profile with no fields. Build the service with `ServiceFactory::createGuildService()`. Its fields are checked as `Character::getProfile()`'s are: a field that isn't a string, has an empty name between colons or a character other than a letter, digit, underscore, hyphen or colon, or is given twice throws an `InvalidArgumentException`, and an unknown guild or realm throws a `NotFoundException`.
 
 - `MythicPlus::getRunDetails()` returns one Mythic+ run in full, with its dungeon, keystone level, times, score, affixes and roster with each character's gear and talents. It takes the run's `$season` slug and `$id`, both required, which `getRuns()` gives in `run.season` and `run.keystone_run_id`: run ids are numbered within a season. It throws an `InvalidArgumentException` for `current` and `previous`, which the API doesn't take here, a season that isn't a single name of lower-case letters, digits, underscores and hyphens, and an id below 1, and a `NotFoundException` for a run that doesn't exist.

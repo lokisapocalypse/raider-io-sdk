@@ -98,6 +98,17 @@ class ServiceFactory
     }
 
     /**
+     * Creates the raiding service, with a Guzzle adapter for the api.
+     *
+     * @return Raiding the raiding service
+     * @throws InvalidArgumentException if a timeout is negative
+     */
+    public function createRaidingService(): Raiding
+    {
+        return new Raiding($this->createAdapter());
+    }
+
+    /**
      * Creates a Guzzle adapter for the api with the factory's url, client, timeouts and access key.
      *
      * @return GuzzleAdapter the adapter

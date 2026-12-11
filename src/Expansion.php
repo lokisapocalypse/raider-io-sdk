@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Fusani\RaiderIO;
 
 /**
- * The expansions Raider.IO has Mythic+ data for, backed by the id the api expects as `expansion_id`.
+ * The expansions Raider.IO has Mythic+ and raiding data for, backed by the id the api expects as `expansion_id`.
  *
- * Warlords of Draenor (5) and older are left out: they had Challenge Modes rather than Mythic+, and the api returns a
- * few dungeons and no seasons for them.
+ * Warlords of Draenor (5) and older are left out: they had Challenge Modes rather than Mythic+, the Mythic+ api returns
+ * a few dungeons and no seasons for them, and the raiding api doesn't take them.
  */
 enum Expansion: int
 {

@@ -15,6 +15,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(GuzzleAdapter::class)]
 #[UsesClass(Guild::class)]
 #[UsesClass(MythicPlus::class)]
+#[UsesClass(Raiding::class)]
 class ServiceFactoryTest extends TestCase
 {
     /**
@@ -113,6 +114,27 @@ class ServiceFactoryTest extends TestCase
         $factory = new ServiceFactory('v2', $client, 30.0, 2.5, 'abc123');
 
         $adapter = (fn () => $this->adapter)->call($factory->createGuildService());
+
+        $this->assertInstanceOf(GuzzleAdapter::class, $adapter);
+        $this->assertSame('https://raider.io/api/v2', $adapter->getBaseUrl());
+        $this->assertSame($client, (fn () => $this->client)->call($adapter));
+        $this->assertSame(30.0, (fn () => $this->timeout)->call($adapter));
+        $this->assertSame(2.5, (fn () => $this->connectTimeout)->call($adapter));
+        $this->assertSame('abc123', (fn () => $this->accessKey)->call($adapter));
+    }
+
+    /**
+     * Checks that the factory builds a raiding service whose Guzzle adapter has the factory's url, client, timeouts and
+     * access key.
+     *
+     * @return void
+     */
+    public function testCreateRaidingService(): void
+    {
+        $client = new Client();
+        $factory = new ServiceFactory('v2', $client, 30.0, 2.5, 'abc123');
+
+        $adapter = (fn () => $this->adapter)->call($factory->createRaidingService());
 
         $this->assertInstanceOf(GuzzleAdapter::class, $adapter);
         $this->assertSame('https://raider.io/api/v2', $adapter->getBaseUrl());
