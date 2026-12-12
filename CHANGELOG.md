@@ -4,6 +4,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
 ### Added
 
 - `Raiding::getHallOfFame()` returns a raid's hall of fame on a `Difficulty`, in the whole world (the default) or a `Region`: for each boss, in order, when it was first killed, how many guilds have killed it and the first three to do it, with the first three guilds to finish the raid. It takes the raid's slug from `Raiding::getStaticData()`. The API takes no realm. It throws an `InvalidArgumentException` for a raid that isn't a single name of lower-case letters, digits, underscores and hyphens, and a `RaiderIOException` for an unknown raid. A raid that hasn't opened yet gives its bosses with no kills or guilds, and an empty `winningGuilds`.
@@ -81,6 +83,7 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 Earlier versions have no changelog.
 
-[Unreleased]: https://github.com/lokisapocalypse/raider-io-sdk/compare/1.0.0...development
+[Unreleased]: https://github.com/lokisapocalypse/raider-io-sdk/compare/1.1.0...development
+[1.1.0]: https://github.com/lokisapocalypse/raider-io-sdk/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/lokisapocalypse/raider-io-sdk/compare/0.0.2...1.0.0
 [0.0.2]: https://github.com/lokisapocalypse/raider-io-sdk/releases/tag/0.0.2
