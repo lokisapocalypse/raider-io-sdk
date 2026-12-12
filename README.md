@@ -52,6 +52,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `MythicPlus` | `getRunDetails(string $season, int $id): array` | `/mythic-plus/run-details` |
 | `Raiding` | `getStaticData(Expansion $expansion): array` | `/raiding/static-data` |
 | `Raiding` | `getRaidRankings(string $raid, Difficulty $difficulty, ?Region $region = null, ?string $realm = null, int $limit = 50, int $page = 0): array` | `/raiding/raid-rankings` |
+| `Raiding` | `getBossRankings(string $raid, string $boss, Difficulty $difficulty, ?Region $region = null, ?string $realm = null): array` | `/raiding/boss-rankings` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -227,6 +228,25 @@ $rankings = (new ServiceFactory())->createRaidingService()
     ->getRaidRankings('the-unbinding-of-kithix', Difficulty::Mythic, Region::EU, 'Tarren Mill');
 
 foreach ($rankings['raidRankings'] as $ranking) {
+    echo $ranking['rank'], ': ', $ranking['guild']['name'], "\n";
+}
+```
+
+`getBossRankings()` returns the top 50 guilds to kill one of a raid's bosses on a difficulty, in `bossRankings`, with
+no further pages (up to 50 for a realm). Each guild has its `rank`, `regionRank` and `guild`, as in `getRaidRankings()`,
+its kills of the boss in `encountersDefeated` (each with its `slug`, `firstDefeated` and `lastDefeated`), its
+`itemLevelAvg` and whether it has `streamers`, `recruitmentProfiles` or a video (`doesVideoExist`). `$boss` is a boss's
+slug from the raid's `encounters` in `getStaticData()`, and `$raid`, `$region` and `$realm` work as they do in
+`getRaidRankings()`. A raid that hasn't opened yet gives an empty list. A raid or boss that isn't a single name of
+lower-case letters, digits, underscores and hyphens, and an empty realm or one given without a region, throw an
+`InvalidArgumentException`, a boss the raid doesn't have or an unknown realm a `NotFoundException` and an unknown raid
+a `RaiderIOException`.
+
+```php
+$rankings = (new ServiceFactory())->createRaidingService()
+    ->getBossRankings('the-unbinding-of-kithix', 'kithix', Difficulty::Mythic, Region::US);
+
+foreach ($rankings['bossRankings'] as $ranking) {
     echo $ranking['rank'], ': ', $ranking['guild']['name'], "\n";
 }
 ```
