@@ -331,4 +331,88 @@ class RaidingTest extends TestCase
 
         $this->raiding->getProgression('not-a-raid', Difficulty::Mythic);
     }
+
+    /**
+     * Checks that a finished raid's world hall of fame has an entry for each of its 8 bosses, in order, each with a
+     * first kill, a count of guilds and the first three of them, and that Liquid is first to finish it. Nerub-ar
+     * Palace's hall of fame won't change now The War Within is over.
+     *
+     * @return void
+     */
+    public function testGetHallOfFame(): void
+    {
+        $data = $this->raiding->getHallOfFame('nerubar-palace', Difficulty::Mythic);
+
+        $this->assertIsArray($data['hallOfFame'] ?? null);
+        $hallOfFame = $data['hallOfFame'];
+        $this->assertIsList($hallOfFame['bossKills'] ?? null);
+        $this->assertCount(8, $hallOfFame['bossKills']);
+        foreach ($hallOfFame['bossKills'] as $i => $kill) {
+            $this->assertIsArray($kill);
+            $this->assertIsString($kill['boss'] ?? null);
+            $this->assertIsArray($kill['bossSummary'] ?? null);
+            $this->assertSame($i, $kill['bossSummary']['ordinal'] ?? null);
+            $this->assertIsString($kill['firstDefeatedAt'] ?? null);
+            $this->assertIsArray($kill['defeatedBy'] ?? null);
+            $this->assertIsInt($kill['defeatedBy']['totalCount'] ?? null);
+            $this->assertGreaterThan(0, $kill['defeatedBy']['totalCount']);
+            $this->assertIsList($kill['defeatedBy']['guilds'] ?? null);
+            $this->assertCount(3, $kill['defeatedBy']['guilds']);
+            foreach ($kill['defeatedBy']['guilds'] as $guild) {
+                $this->assertIsArray($guild);
+                $this->assertIsString($guild['defeatedAt'] ?? null);
+                $this->assertIsArray($guild['guild'] ?? null);
+                $this->assertIsString($guild['guild']['name'] ?? null);
+            }
+        }
+
+        $this->assertIsList($hallOfFame['winningGuilds'] ?? null);
+        $this->assertNotEmpty($hallOfFame['winningGuilds']);
+        $winner = $hallOfFame['winningGuilds'][0];
+        $this->assertIsArray($winner);
+        $this->assertSame(1, $winner['rank'] ?? null);
+        $this->assertIsArray($winner['guild'] ?? null);
+        $this->assertSame('Liquid', $winner['guild']['name'] ?? null);
+    }
+
+    /**
+     * Checks that a region's hall of fame has only guilds from it, so the region gets sent the way the api reads it.
+     *
+     * @return void
+     */
+    public function testGetHallOfFameForRegion(): void
+    {
+        $data = $this->raiding->getHallOfFame('nerubar-palace', Difficulty::Heroic, Region::EU);
+
+        $this->assertIsArray($data['hallOfFame'] ?? null);
+        $this->assertIsList($data['hallOfFame']['bossKills'] ?? null);
+        $this->assertIsList($data['hallOfFame']['winningGuilds'] ?? null);
+
+        $guilds = array_column($data['hallOfFame']['winningGuilds'], 'guild');
+        foreach ($data['hallOfFame']['bossKills'] as $kill) {
+            $this->assertIsArray($kill);
+            $this->assertIsArray($kill['defeatedBy'] ?? null);
+            $this->assertIsList($kill['defeatedBy']['guilds'] ?? null);
+            $guilds = [...$guilds, ...array_column($kill['defeatedBy']['guilds'], 'guild')];
+        }
+
+        $this->assertNotEmpty($guilds);
+        foreach ($guilds as $guild) {
+            $this->assertIsArray($guild);
+            $this->assertIsArray($guild['region'] ?? null);
+            $this->assertSame('eu', $guild['region']['slug'] ?? null);
+        }
+    }
+
+    /**
+     * Checks that an unknown raid throws a RaiderIOException, since the api answers it with a 400, not a 404.
+     *
+     * @return void
+     */
+    public function testGetHallOfFameForUnknownRaid(): void
+    {
+        $this->expectException(RaiderIOException::class);
+
+        $this->raiding->getHallOfFame('not-a-raid', Difficulty::Mythic);
+    }
 }

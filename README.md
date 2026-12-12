@@ -54,6 +54,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `Raiding` | `getRaidRankings(string $raid, Difficulty $difficulty, ?Region $region = null, ?string $realm = null, int $limit = 50, int $page = 0): array` | `/raiding/raid-rankings` |
 | `Raiding` | `getBossRankings(string $raid, string $boss, Difficulty $difficulty, ?Region $region = null, ?string $realm = null): array` | `/raiding/boss-rankings` |
 | `Raiding` | `getProgression(string $raid, Difficulty $difficulty, ?Region $region = null): array` | `/raiding/progression` |
+| `Raiding` | `getHallOfFame(string $raid, Difficulty $difficulty, ?Region $region = null): array` | `/raiding/hall-of-fame` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -266,6 +267,25 @@ $progression = (new ServiceFactory())->createRaidingService()
 
 foreach ($progression['progression'] as $entry) {
     echo $entry['progress'], ' bosses: ', $entry['totalGuilds'], " guilds\n";
+}
+```
+
+`getHallOfFame()` returns a raid's hall of fame on a difficulty, in `hallOfFame`. Its `bossKills` has an entry for each
+of the raid's bosses, in order, with the boss's slug in `boss`, its name and icons in `bossSummary`, when it was first
+killed in `firstDefeatedAt`, and in `defeatedBy`, how many guilds have killed it in `totalCount` and the first three in
+`guilds`, each with its `defeatedAt` and `guild`, as in `getBossRankings()`. Its `winningGuilds` lists the first three
+guilds to finish the raid, each with its `rank` and `guild`. `$raid` and `$region` work as they do in
+`getProgression()`, and the API takes no realm. A raid that hasn't opened yet gives its bosses with a null
+`firstDefeatedAt` and no guilds, and an empty `winningGuilds`. A raid that isn't a single name of lower-case letters,
+digits, underscores and hyphens throws an `InvalidArgumentException`, and an unknown raid a `RaiderIOException`.
+
+```php
+$hallOfFame = (new ServiceFactory())->createRaidingService()
+    ->getHallOfFame('the-unbinding-of-kithix', Difficulty::Mythic);
+
+foreach ($hallOfFame['hallOfFame']['bossKills'] as $kill) {
+    $first = $kill['defeatedBy']['guilds'][0]['guild']['name'] ?? 'no one';
+    echo $kill['bossSummary']['name'], ': first killed by ', $first, "\n";
 }
 ```
 

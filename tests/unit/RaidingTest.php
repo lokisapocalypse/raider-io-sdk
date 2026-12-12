@@ -433,6 +433,60 @@ class RaidingTest extends TestCase
     }
 
     /**
+     * Checks that the hall of fame asks for the raid on the difficulty in the whole world by default, and returns
+     * the api's response as it is.
+     *
+     * @return void
+     */
+    public function testGetHallOfFame(): void
+    {
+        $response = ['hallOfFame' => ['bossKills' => [['boss' => 'kithix']], 'winningGuilds' => []]];
+
+        $raiding = new Raiding($this->expectRequest(
+            '/raiding/hall-of-fame',
+            [
+                'raid' => 'the-unbinding-of-kithix',
+                'difficulty' => 'mythic',
+                'region' => 'world',
+            ],
+            $response
+        ));
+
+        $this->assertSame($response, $raiding->getHallOfFame('the-unbinding-of-kithix', Difficulty::Mythic));
+    }
+
+    /**
+     * Checks that the difficulty and region the caller asks for are sent.
+     *
+     * @return void
+     */
+    public function testGetHallOfFameForRegion(): void
+    {
+        $raiding = new Raiding($this->expectRequest('/raiding/hall-of-fame', [
+            'raid' => 'tier-mn-1',
+            'difficulty' => 'normal',
+            'region' => 'kr',
+        ]));
+
+        $raiding->getHallOfFame('tier-mn-1', Difficulty::Normal, Region::KR);
+    }
+
+    /**
+     * Checks that a raid that isn't a single slug is rejected without a request.
+     *
+     * @param string $raid the raid to reject
+     * @return void
+     */
+    #[DataProvider('invalidRaidProvider')]
+    public function testGetHallOfFameRejectsInvalidRaid(string $raid): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('isn\'t a raid');
+
+        $this->noRequest()->getHallOfFame($raid, Difficulty::Mythic);
+    }
+
+    /**
      * Builds the service with an adapter that fails the test if it's called, for arguments rejected before a request.
      *
      * @return Raiding the service

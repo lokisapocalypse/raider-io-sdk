@@ -182,6 +182,38 @@ class Raiding
     }
 
     /**
+     * Gets a raid's hall of fame on a difficulty, in the world or a region: the first guilds to kill each boss and the
+     * first to finish the raid.
+     *
+     * The response has `hallOfFame`, with `bossKills` and `winningGuilds`. `bossKills` has an entry for each of the
+     * raid's bosses, in order, each with `boss` (its slug), `bossSummary` (its `name`, `slug`, `ordinal` and icons),
+     * `firstDefeatedAt`, `bossKillVideo`, `defeatedBy` (`totalCount`, how many guilds have killed it, and `guilds`, the
+     * first three, each with `defeatedAt`, `guild` (its `name`, `faction`, `realm`, `region`, `subregion` and
+     * `path`), `streamers`, `doesVideoExist` and `recruitmentProfiles`) and `attemptedBy`. `winningGuilds` lists the
+     * first three guilds to finish the raid, each with `rank` and `guild`. A raid that hasn't opened yet gives its
+     * bosses with a null `firstDefeatedAt`, no guilds and an empty `winningGuilds`.
+     *
+     * @param string $raid the raid's slug, such as `the-unbinding-of-kithix`, or a tier's, such as `tier-mn-1`, from
+     *     getStaticData()
+     * @param Difficulty $difficulty the difficulty to count kills on
+     * @param Region|null $region the region whose guilds we need, or null for the whole world
+     * @return array<mixed> the raid's hall of fame
+     * @throws InvalidArgumentException if the raid isn't a single name made only of lower-case letters, digits,
+     *     underscores and hyphens
+     * @throws RaiderIOException if the request fails or the api responds with an error, such as for an unknown raid
+     */
+    public function getHallOfFame(string $raid, Difficulty $difficulty, ?Region $region = null): array
+    {
+        $this->checkSlug($raid, 'raid', 'the-unbinding-of-kithix');
+
+        return $this->adapter->get('/raiding/hall-of-fame', [
+            'raid' => $raid,
+            'difficulty' => $difficulty->value,
+            ...$this->placeParams($region, null),
+        ]);
+    }
+
+    /**
      * Checks that a raid or boss is a single slug, since the api reads a comma, colon or upper-case letter as part of
      * an unknown name.
      *
