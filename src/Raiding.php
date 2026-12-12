@@ -152,6 +152,36 @@ class Raiding
     }
 
     /**
+     * Gets how far guilds have got through a raid on a difficulty, in the world or a region.
+     *
+     * The response has `progression`, a list with an entry for each number of bosses killed, from 1 to the raid's
+     * last boss, in order. Each entry has `progress` (that number of bosses), `totalGuilds` (how many guilds have
+     * killed that many bosses and no more) and `guilds`, up to three of those guilds, each with `defeatedAt` (when it
+     * got that far), `guild` (its `name`, `faction`, `realm`, `region`, `subregion` and `path`), `streamers` and
+     * `recruitmentProfiles`. For the last boss, they're the first three guilds to kill it. A raid that hasn't opened
+     * yet gives entries with no guilds.
+     *
+     * @param string $raid the raid's slug, such as `the-unbinding-of-kithix`, or a tier's, such as `tier-mn-1`, from
+     *     getStaticData()
+     * @param Difficulty $difficulty the difficulty to count progress on
+     * @param Region|null $region the region whose guilds we need, or null for the whole world
+     * @return array<mixed> the raid's progression
+     * @throws InvalidArgumentException if the raid isn't a single name made only of lower-case letters, digits,
+     *     underscores and hyphens
+     * @throws RaiderIOException if the request fails or the api responds with an error, such as for an unknown raid
+     */
+    public function getProgression(string $raid, Difficulty $difficulty, ?Region $region = null): array
+    {
+        $this->checkSlug($raid, 'raid', 'the-unbinding-of-kithix');
+
+        return $this->adapter->get('/raiding/progression', [
+            'raid' => $raid,
+            'difficulty' => $difficulty->value,
+            ...$this->placeParams($region, null),
+        ]);
+    }
+
+    /**
      * Checks that a raid or boss is a single slug, since the api reads a comma, colon or upper-case letter as part of
      * an unknown name.
      *

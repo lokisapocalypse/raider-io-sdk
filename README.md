@@ -53,6 +53,7 @@ Responses come back as the API's JSON, decoded into arrays. See the
 | `Raiding` | `getStaticData(Expansion $expansion): array` | `/raiding/static-data` |
 | `Raiding` | `getRaidRankings(string $raid, Difficulty $difficulty, ?Region $region = null, ?string $realm = null, int $limit = 50, int $page = 0): array` | `/raiding/raid-rankings` |
 | `Raiding` | `getBossRankings(string $raid, string $boss, Difficulty $difficulty, ?Region $region = null, ?string $realm = null): array` | `/raiding/boss-rankings` |
+| `Raiding` | `getProgression(string $raid, Difficulty $difficulty, ?Region $region = null): array` | `/raiding/progression` |
 
 `getProfile()` returns the character's profile with the [profile fields](https://raider.io/api) in `$fields`, such as
 `gear`, `guild`, `raid_progression`, `mythic_plus_ranks` or `mythic_plus_scores_by_season:current`, each under its own
@@ -248,6 +249,23 @@ $rankings = (new ServiceFactory())->createRaidingService()
 
 foreach ($rankings['bossRankings'] as $ranking) {
     echo $ranking['rank'], ': ', $ranking['guild']['name'], "\n";
+}
+```
+
+`getProgression()` returns how far guilds have got through a raid on a difficulty, in `progression`: an entry for each
+number of bosses killed, from 1 to the raid's last boss. Each entry has that number in `progress`, how many guilds have
+killed that many bosses and no more in `totalGuilds`, and up to three of those guilds in `guilds`, each with its
+`defeatedAt` and `guild`, as in `getBossRankings()`. For the last boss, they're the first three guilds to kill it.
+`$raid` and `$region` work as they do in `getRaidRankings()`, but the API takes no realm. A raid that hasn't opened yet
+gives entries with no guilds. A raid that isn't a single name of lower-case letters, digits, underscores and hyphens
+throws an `InvalidArgumentException`, and an unknown raid a `RaiderIOException`.
+
+```php
+$progression = (new ServiceFactory())->createRaidingService()
+    ->getProgression('the-unbinding-of-kithix', Difficulty::Mythic, Region::EU);
+
+foreach ($progression['progression'] as $entry) {
+    echo $entry['progress'], ' bosses: ', $entry['totalGuilds'], " guilds\n";
 }
 ```
 
