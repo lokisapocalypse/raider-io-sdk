@@ -140,8 +140,8 @@ class RaidingTest extends TestCase
     }
 
     /**
-     * Lists raids getRaidRankings() should reject: empty, upper case, with spaces, with a comma or a colon, and with a
-     * newline after a valid slug.
+     * Lists raids every raiding method that takes one should reject: empty, upper case, with spaces, with a comma or a
+     * colon, and with a newline after a valid slug.
      *
      * @return array<string, array{string}>
      */
@@ -377,6 +377,59 @@ class RaidingTest extends TestCase
         $this->expectExceptionMessage('The realm "Illidan" needs a region');
 
         $this->noRequest()->getBossRankings('nerubar-palace', 'queen-ansurek', Difficulty::Mythic, realm: 'Illidan');
+    }
+
+    /**
+     * Checks that the progression is requested for the whole world, and that the response is returned as it is.
+     *
+     * @return void
+     */
+    public function testGetProgression(): void
+    {
+        $response = ['progression' => [['progress' => 1, 'totalGuilds' => 388, 'guilds' => []]]];
+
+        $raiding = new Raiding($this->expectRequest(
+            '/raiding/progression',
+            [
+                'raid' => 'the-unbinding-of-kithix',
+                'difficulty' => 'mythic',
+                'region' => 'world',
+            ],
+            $response
+        ));
+
+        $this->assertSame($response, $raiding->getProgression('the-unbinding-of-kithix', Difficulty::Mythic));
+    }
+
+    /**
+     * Checks that the difficulty and region the caller asks for are sent.
+     *
+     * @return void
+     */
+    public function testGetProgressionForRegion(): void
+    {
+        $raiding = new Raiding($this->expectRequest('/raiding/progression', [
+            'raid' => 'tier-mn-1',
+            'difficulty' => 'heroic',
+            'region' => 'eu',
+        ]));
+
+        $raiding->getProgression('tier-mn-1', Difficulty::Heroic, Region::EU);
+    }
+
+    /**
+     * Checks that a raid that isn't a single slug is rejected without a request.
+     *
+     * @param string $raid the raid to reject
+     * @return void
+     */
+    #[DataProvider('invalidRaidProvider')]
+    public function testGetProgressionRejectsInvalidRaid(string $raid): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('isn\'t a raid');
+
+        $this->noRequest()->getProgression($raid, Difficulty::Mythic);
     }
 
     /**

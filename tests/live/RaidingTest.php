@@ -6,6 +6,7 @@ namespace Fusani\RaiderIO\Live;
 
 use Fusani\RaiderIO\Difficulty;
 use Fusani\RaiderIO\Exception\NotFoundException;
+use Fusani\RaiderIO\Exception\RaiderIOException;
 use Fusani\RaiderIO\Expansion;
 use Fusani\RaiderIO\Raiding;
 use Fusani\RaiderIO\Region;
@@ -255,5 +256,79 @@ class RaidingTest extends TestCase
         $this->expectException(NotFoundException::class);
 
         $this->raiding->getBossRankings('nerubar-palace', 'kithix', Difficulty::Mythic, Region::US);
+    }
+
+    /**
+     * Checks that a finished raid's world progression has an entry for each of its 8 bosses, in order, each with a
+     * count of guilds and up to three of them, and that the first guilds to kill the last boss are there. Nerub-ar
+     * Palace's progression won't change now The War Within is over.
+     *
+     * @return void
+     */
+    public function testGetProgression(): void
+    {
+        $data = $this->raiding->getProgression('nerubar-palace', Difficulty::Mythic);
+
+        $this->assertIsList($data['progression'] ?? null);
+        $this->assertCount(8, $data['progression']);
+        foreach ($data['progression'] as $i => $entry) {
+            $this->assertIsArray($entry);
+            $this->assertSame(1 + $i, $entry['progress'] ?? null);
+            $this->assertIsInt($entry['totalGuilds'] ?? null);
+            $this->assertGreaterThan(0, $entry['totalGuilds']);
+            $this->assertIsList($entry['guilds'] ?? null);
+            $this->assertNotEmpty($entry['guilds']);
+            $this->assertLessThanOrEqual(3, count($entry['guilds']));
+            foreach ($entry['guilds'] as $guild) {
+                $this->assertIsArray($guild);
+                $this->assertIsString($guild['defeatedAt'] ?? null);
+                $this->assertIsArray($guild['guild'] ?? null);
+                $this->assertIsString($guild['guild']['name'] ?? null);
+            }
+        }
+
+        $lastBoss = $data['progression'][7];
+        $this->assertIsArray($lastBoss);
+        $this->assertIsArray($lastBoss['guilds']);
+        $this->assertContains('Liquid', array_column(array_column($lastBoss['guilds'], 'guild'), 'name'));
+    }
+
+    /**
+     * Checks that a region's progression has only guilds from it, so the region gets sent the way the api reads it.
+     *
+     * @return void
+     */
+    public function testGetProgressionForRegion(): void
+    {
+        $data = $this->raiding->getProgression('nerubar-palace', Difficulty::Heroic, Region::EU);
+
+        $this->assertIsList($data['progression'] ?? null);
+        $this->assertNotEmpty($data['progression']);
+        $guilds = 0;
+        foreach ($data['progression'] as $entry) {
+            $this->assertIsArray($entry);
+            $this->assertIsList($entry['guilds'] ?? null);
+            foreach ($entry['guilds'] as $guild) {
+                $this->assertIsArray($guild);
+                $this->assertIsArray($guild['guild'] ?? null);
+                $this->assertIsArray($guild['guild']['region'] ?? null);
+                $this->assertSame('eu', $guild['guild']['region']['slug'] ?? null);
+                $guilds++;
+            }
+        }
+
+        $this->assertGreaterThan(0, $guilds);
+    }
+
+    /**
+     * Checks that an unknown raid throws a RaiderIOException, since the api answers it with a 400, not a 404.
+     *
+     * @return void
+     */
+    public function testGetProgressionForUnknownRaid(): void
+    {
+        $this->expectException(RaiderIOException::class);
+
+        $this->raiding->getProgression('not-a-raid', Difficulty::Mythic);
     }
 }
