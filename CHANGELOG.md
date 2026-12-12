@@ -6,6 +6,8 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ### Added
 
+- `Raiding::getBossRankings()` returns the top 50 guilds to kill one of a raid's bosses on a `Difficulty`, in the whole world (the default), a `Region` or, with `$realm`, one realm and the realms connected to it. It takes the raid's slug and the boss's slug from `Raiding::getStaticData()`. The API gives no further pages. It throws an `InvalidArgumentException` for a raid or boss that isn't a single name of lower-case letters, digits, underscores and hyphens, and an empty realm or one given without a region, and a `NotFoundException` for a boss the raid doesn't have or an unknown realm. A raid that hasn't opened yet gives an empty list.
+
 - `Raiding::getRaidRankings()` returns a page of a raid's guild rankings on a `Difficulty` (the new enum: `Normal`, `Heroic` or `Mythic`), in the whole world (the default), a `Region` or, with `$realm`, one realm and the realms connected to it. It takes the raid's slug from `Raiding::getStaticData()`, an optional `$limit` of guilds a page (1 to 200, 50 by default) and `$page` (counting from 0). It throws an `InvalidArgumentException` for a raid that isn't a single name of lower-case letters, digits, underscores and hyphens, an empty realm or one given without a region, a limit outside 1 to 200 and a negative page, and a `NotFoundException` for an unknown realm. A raid that hasn't opened yet gives an empty list.
 
 - `Raiding::getStaticData()` returns an expansion's raids, each with its slug, name, start and end time in each region and its bosses' ids, slugs and names. It takes an `Expansion`, as `MythicPlus::getStaticData()` does. Build the service with `ServiceFactory::createRaidingService()`.
