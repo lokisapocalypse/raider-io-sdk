@@ -60,6 +60,9 @@ class Raiding
      * `encountersPulled` and `guildPrivacy`. `rank` is the guild's place in these rankings and `regionRank` its place
      * in its region. A raid that hasn't opened yet, or a page past the end, gives an empty list.
      *
+     * A realm's rankings can take longer than the default 10-second timeout when Raider.IO doesn't have them cached, so
+     * give ServiceFactory a longer one, such as 60 seconds.
+     *
      * @param string $raid the raid's slug, such as `the-unbinding-of-kithix`, or a tier's, such as `tier-mn-1`, from
      *     getStaticData()
      * @param Difficulty $difficulty the difficulty to rank guilds on
@@ -192,6 +195,9 @@ class Raiding
      * `path`), `streamers`, `doesVideoExist` and `recruitmentProfiles`) and `attemptedBy`. `winningGuilds` lists the
      * first three guilds to finish the raid, each with `rank` and `guild`. A raid that hasn't opened yet gives its
      * bosses with a null `firstDefeatedAt`, no guilds and an empty `winningGuilds`.
+     *
+     * This often takes longer than the default 10-second timeout when Raider.IO doesn't have the answer cached, so give
+     * ServiceFactory a longer one, such as 60 seconds.
      *
      * @param string $raid the raid's slug, such as `the-unbinding-of-kithix`, or a tier's, such as `tier-mn-1`, from
      *     getStaticData()

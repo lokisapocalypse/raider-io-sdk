@@ -4,6 +4,10 @@ All notable changes to this package are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- The README and the PHPDoc of `Raiding::getHallOfFame()` and `Raiding::getRaidRankings()` now say that these requests can take longer than the default 10-second timeout when Raider.IO doesn't have the answer cached, and suggest a longer `timeout` for the raiding service. The default hasn't changed.
+
 ## [1.1.0] - 2026-12-12
 
 ### Added
