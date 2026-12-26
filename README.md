@@ -331,6 +331,15 @@ $factory = new ServiceFactory(
 
 The timeouts are sent with every request, so they apply to a client you pass in as well.
 
+Some raiding requests can take longer than the default `timeout` the first time they're made, and are fast once
+Raider.IO has the answer cached. In December 2026, first requests for `getHallOfFame()` took 15 to 43 seconds, and
+`getRaidRankings()` for one realm took 9 to 12. If you use them, give the raiding service a factory of its own with a
+longer timeout, so your other requests still fail quickly:
+
+```php
+$raiding = (new ServiceFactory(timeout: 60.0))->createRaidingService();
+```
+
 ### API key
 
 Raider.IO gives registered applications an API key with a higher rate limit than anonymous requests. Pass it as

@@ -23,11 +23,16 @@ use PHPUnit\Framework\TestCase;
 #[Group('live')]
 class RaidingTest extends TestCase
 {
+    /**
+     * The seconds to wait for a request. Raider.IO can take over 40 to answer a raiding request it hasn't cached.
+     */
+    protected const TIMEOUT = 60.0;
+
     protected Raiding $raiding;
 
     /**
      * Builds the raiding service the way a consumer of the SDK would, with the api key in the `RAIDER_IO_ACCESS_KEY`
-     * environment variable, if it's set.
+     * environment variable, if it's set, and the longer timeout the README suggests for raiding.
      *
      * @return void
      */
@@ -35,8 +40,10 @@ class RaidingTest extends TestCase
     {
         $accessKey = getenv('RAIDER_IO_ACCESS_KEY');
 
-        $this->raiding = (new ServiceFactory(accessKey: $accessKey === false ? null : $accessKey))
-            ->createRaidingService();
+        $this->raiding = (new ServiceFactory(
+            timeout: self::TIMEOUT,
+            accessKey: $accessKey === false ? null : $accessKey,
+        ))->createRaidingService();
     }
 
     /**
